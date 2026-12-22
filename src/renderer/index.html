@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RT TapDex</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-state="loading">
+    <header id="top" class="toolbar">
+      <h1 id="app-name" translate="no">RT TapDex</h1>
+      <div id="tabs" class="tabstrip" role="tablist" aria-label="Card sections">
+        <button type="button" class="tab active" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="true">Details</button>
+        <button type="button" class="tab" role="tab" id="tab-design" aria-controls="panel-design" aria-selected="false" tabindex="-1">Design</button>
+        <button type="button" class="tab" role="tab" id="tab-show" aria-controls="panel-show" aria-selected="false" tabindex="-1">Show</button>
+        <button type="button" class="tab" role="tab" id="tab-share" aria-controls="panel-share" aria-selected="false" tabindex="-1">Share</button>
+      </div>
+      <div class="tb-right"><button type="button" class="tb-btn" id="btn-prefs">Preferences</button></div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="My cards">
+        <h2>My cards</h2>
+        <ul id="cards" class="cards"></ul>
+        <div class="side-foot">
+          <button type="button" class="tb-btn tb-primary" id="btn-new">New card</button>
+          <button type="button" class="tb-btn" id="btn-open">Open card file…</button>
+        </div>
+      </aside>
+
+      <main id="main">
+        <section id="welcome" class="screen" hidden>
+          <h2>Make your first card</h2>
+          <p class="lead">Pick a look. You can change everything afterwards.</p>
+          <label class="field wide"><span>Your name</span><input id="welcome-name" type="text" maxlength="200" autocomplete="off" /></label>
+          <div id="welcome-templates" class="templates"></div>
+          <p class="hint">Cards stay on this computer. Nothing is sent anywhere unless you share a card.</p>
+        </section>
+
+        <section id="panel-details" class="panel" role="tabpanel" aria-labelledby="tab-details">
+          <div class="form">
+            <label class="field wide"><span>Card name (only you see this)</span><input id="f-label" type="text" maxlength="60" autocomplete="off" /></label>
+            <div id="fields" class="fields"></div>
+            <fieldset class="group"><legend>Social links</legend><div id="social"></div><button type="button" id="social-add">Add a link</button></fieldset>
+            <div class="row"><button type="button" id="btn-main">Make this my main card</button><button type="button" id="btn-delete">Delete this card</button></div>
+          </div>
+        </section>
+
+        <section id="panel-design" class="panel" role="tabpanel" aria-labelledby="tab-design" hidden><div id="designer"></div></section>
+
+        <section id="panel-show" class="panel" role="tabpanel" aria-labelledby="tab-show" hidden>
+          <div id="stage" class="stage" tabindex="0" aria-label="Your card, floating. Press Space to flip it."></div>
+          <div class="stage-bar"><button type="button" class="tb-btn tb-primary" id="btn-flip">Flip</button><span id="stage-note" class="hint"></span></div>
+        </section>
+
+        <section id="panel-share" class="panel" role="tabpanel" aria-labelledby="tab-share" hidden>
+          <div class="share">
+            <div class="share-qr"><div id="qr" aria-live="polite"></div><p class="hint" id="qr-note"></p></div>
+            <div class="share-actions">
+              <h3>Send this card</h3>
+              <button type="button" class="big-btn" id="s-copy">Copy card link</button>
+              <button type="button" id="s-copy-full">Copy link with the whole design</button>
+              <button type="button" id="s-email">Email it…</button>
+              <button type="button" id="s-vcard">Save contact file (.vcf)…</button>
+              <button type="button" id="s-export">Export card file (.rtcard)…</button>
+              <p id="s-size" class="hint"></p>
+              <p class="hint" id="s-page"></p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <dialog id="prefs" aria-labelledby="prefs-title">
+      <h2 id="prefs-title">Preferences</h2>
+      <div id="picker"></div>
+      <fieldset class="group"><legend>Motion</legend>
+        <label class="field"><span>The floating card</span><select id="p-motion"><option value="full">Full 3D</option><option value="simple">Simple flip (for slow computers)</option></select></label></fieldset>
+      <fieldset class="group"><legend>Card page address</legend>
+        <label class="field wide"><span>Links to your card open on this page</span><input id="p-page" type="text" maxlength="300" /></label></fieldset>
+      <div class="row"><button type="button" class="big-btn" id="p-close">Done</button></div>
+    </dialog>
+    <script src="app.js"></script>
+  </body>
+</html>

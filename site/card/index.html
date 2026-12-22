@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src blob:; base-uri 'none'; form-action 'none'">
+<title>Contact card</title>
+<link rel="stylesheet" href="card.css">
+</head>
+<body>
+<main>
+  <p id="msg" class="msg" role="status">Opening the card…</p>
+  <section id="card" hidden>
+    <h1 id="who"></h1>
+    <p id="what" class="what"></p>
+    <div id="stage" class="stage" tabindex="0" aria-label="The card, floating. Press Space to flip it."></div>
+    <div class="actions">
+      <button type="button" id="flip">Flip the card</button>
+      <a id="save" class="primary" href="#" download="contact.vcf">Save contact</a>
+    </div>
+    <ul id="links" class="links"></ul>
+    <p class="fine">This page keeps nothing. The card is in the link you opened, and stays on your device.</p>
+  </section>
+</main>
+<script src="card.js"></script>
+</body>
+</html>

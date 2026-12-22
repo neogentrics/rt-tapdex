@@ -1,0 +1,104 @@
+'use strict';
+const path = require('node:path');
+const fs = require('node:fs');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard } = require('electron');
+const { createStore } = require('./store');
+const { hardenWindow } = require('./security');
+const { buildMenu } = require('./menu');
+const { cleanCard, ID } = require('../shared/card');
+const { toVCard, vcardFileName } = require('../shared/vcard');
+const { packCard, unpackCard } = require('../shared/rtcard');
+
+if (process.env.TAPDEX_SOFTWARE_GL) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); }   // test machines with no graphics card
+const RELEASES = { owner: 'neogentrics', repo: 'rt-tapdex-releases' };   // where installed apps look for updates (open question 8)
+let store; let win = null; let updater = null; let ready = '';
+
+const isHttps = (u) => typeof u === 'string' && u.length <= 4000 && /^https:\/\/[^\s]+$/.test(u);
+const send = (channel, ...args) => { if (win && !win.isDestroyed()) win.webContents.send(channel, ...args); };
+const needCard = (id) => { const c = store.get(id); if (!c) throw new Error('That card is not here.'); return c; };
+
+function refreshMenu() {
+  Menu.setApplicationMenu(buildMenu({
+    send: (name) => send('menu', name), updateReady: ready, version: app.getVersion(),
+    checkForUpdates: async () => {
+      const r = await (updater?.check({ silent: false }) ?? Promise.resolve({ state: 'error', message: 'Updates are only checked in the installed app.' }));
+      const text = { current: `RT TapDex ${app.getVersion()} is up to date.`, ready: `Version ${r.version} is ready. Choose Restart to Update.`, downloading: `Version ${r.version} is downloading.`, available: `Version ${r.version} is available.` }[r.state] ?? (r.message || 'Could not check for updates.');
+      dialog.showMessageBox(win, { type: 'info', message: text, buttons: ['OK'] });
+    },
+    restartToUpdate: () => updater?.installNow(),
+    about: () => dialog.showMessageBox(win, { type: 'info', title: 'About RT TapDex', message: `RT TapDex ${app.getVersion()}`, detail: 'Digital business cards. Your cards stay on this computer unless you share them.\n© 2026 Recon Towers.', buttons: ['OK'] }),
+  }));
+}
+
+function startUpdater() {
+  try {
+    const { Updater } = require('./core/updater/updater');
+    updater = new Updater((status) => {
+      ready = status.state === 'ready' ? status.version : ready;
+      send('update:status', status); refreshMenu();
+    }, { ...RELEASES, userAgent: 'RTTapDex', disableEnv: 'TAPDEX_DISABLE_UPDATES' });
+    updater.start();
+  } catch (error) { updater = null; }
+}
+
+function registerIpc() {
+  const handle = (channel, fn) => ipcMain.handle(channel, async (_e, ...args) => { try { return { ok: true, value: await fn(...args) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } });
+  handle('app:version', () => app.getVersion());
+  handle('cards:list', () => store.list());
+  handle('cards:get', (id) => needCard(id));
+  handle('cards:save', (card) => store.save(card));
+  handle('cards:remove', (id) => store.remove(id));
+  handle('cards:setMain', (id) => store.setMain(id));
+  handle('settings:get', () => store.settings());
+  handle('settings:set', (patch) => store.setSettings(patch));
+  handle('app:openExternal', (url) => { if (!isHttps(url)) throw new Error('Only https links open.'); return shell.openExternal(url); });
+  handle('share:saveContact', async (id, cardUrl) => {
+    const c = needCard(id); const r = await dialog.showSaveDialog(win, { defaultPath: vcardFileName(c.person), filters: [{ name: 'Contact', extensions: ['vcf'] }] });
+    if (r.canceled || !r.filePath) return { saved: false };
+    fs.writeFileSync(r.filePath, toVCard(c.person, { cardUrl: isHttps(cardUrl) ? cardUrl : '' }), 'utf8'); return { saved: true, path: r.filePath };
+  });
+  handle('share:exportCard', async (id) => {
+    const c = needCard(id); const r = await dialog.showSaveDialog(win, { defaultPath: `${(c.label || 'card').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40)}.rtcard`, filters: [{ name: 'TapDex card', extensions: ['rtcard'] }] });
+    if (r.canceled || !r.filePath) return { saved: false };
+    fs.writeFileSync(r.filePath, packCard(c)); return { saved: true, path: r.filePath };
+  });
+  handle('share:importCard', async (path_) => {
+    let file = path_;
+    if (!file) { const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'TapDex card', extensions: ['rtcard'] }] }); if (r.canceled || !r.filePaths[0]) return null; file = r.filePaths[0]; }
+    if (fs.statSync(file).size > 30 * 1024 * 1024) throw new Error('That file is too big to be a card.');
+    const { card } = unpackCard(new Uint8Array(fs.readFileSync(file)));
+    return store.save({ ...cleanCard(card), id: '' });          // an imported card is always a new card of yours
+  });
+  handle('share:email', (link, name) => {
+    if (!isHttps(link)) throw new Error('That is not a card link.');
+    const subject = encodeURIComponent(`${String(name || 'My').slice(0, 80)}${name ? '\u2019s' : ''} contact card`);
+    return shell.openExternal(`mailto:?subject=${subject}&body=${encodeURIComponent(`Here is my contact card:\n\n${link}`)}`);
+  });
+  handle('share:copy', (text) => { if (typeof text !== 'string' || text.length > 20000) throw new Error('Too long to copy.'); clipboard.writeText(text); });
+  handle('update:status', () => updater?.status ?? { state: 'idle' });
+  handle('update:install', () => updater?.installNow() ?? false);
+  handle('update:openPage', () => shell.openExternal(updater?.status?.url || updater?.releasesUrl || `https://github.com/${RELEASES.owner}/${RELEASES.repo}/releases`));
+  handle('update:check', () => updater?.check({ silent: false }) ?? { state: 'error' });
+  handle('update:later', () => { updater?.cancelRestart?.(); });
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280, height: 820, minWidth: 900, minHeight: 600, backgroundColor: '#0e1014', title: 'RT TapDex',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+  });
+  hardenWindow(win, { openExternal: (u) => shell.openExternal(u) });
+  win.on('closed', () => { win = null; });
+  win.loadFile(path.join(__dirname, '..', '..', 'dist', 'renderer', 'index.html'));
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.whenReady().then(() => {
+    store = createStore(process.env.TAPDEX_DATA_DIR || app.getPath('userData'));
+    registerIpc(); refreshMenu(); createWindow(); startUpdater();
+    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+  });
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+}

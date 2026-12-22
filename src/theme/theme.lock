@@ -1,0 +1,27 @@
+{
+  "source": "neogentrics/recon-theme",
+  "tag": "v0.7.0",
+  "hash": "022d5effbf39e9a2967e38dd1e8e523473137e4d22f56ccd60d759a1504a863a",
+  "files": {
+    "backdrop.css": "459d65b1be05700743ede50714f5a661978242bc19cd4df60cf968debe5fd389",
+    "brand.js": "ea3fe941098cb553f1d7f49e4335057e696959ca572b2a4821b9c719d7214392",
+    "buttons.css": "af4ed2bf65d9241d7ee21e8e83fe27ac6b16f1d09910b9bf81b63ede1b72ca5b",
+    "carbon.css": "f48b39a84636242d398fca5b9af54f51792ff483134bb7de0cd0daad63fb6794",
+    "crystal-colors.json": "dec6cd37311748b49b8aae88b455343d2dc1e8fe3e7daa842c94fb765e142e09",
+    "crystal.css": "a389aaa33eed3e12ad49f3bff2fb85d04615357ecf889b031fd622e3c8309328",
+    "crystal.json": "b6a3e0ba8487594fc576dbc8c32c8e6dcce2e8cb867bf732d7ca22c99e4588aa",
+    "fonts-user.js": "83531c556e68c7593bae0c73467939ff7d233ade16265fae09291c3e3829af34",
+    "fonts.json": "4417fbd7eb8306540c9a3d1f8ec7cd87d2a062a7f423c057e4cdb5f00036ecb1",
+    "glass.css": "18944e09cf98dea09f0412e8be22f6d034db31a7a8081e8c95cabd94126d2df2",
+    "holographic.css": "f5472d0b3b479402fdcb57c6fc35ca72f135f24758ee47b38ae03ca5fa9477ec",
+    "looks.json": "7ee05e202fdb7f14c548b9e7995dee564697d37c28b6f8cc29f91365764fafcf",
+    "matte.css": "50cb24f73211d6972a22b09567a8a0bc43edfbd8303d01092a83b4d1de9cc3fa",
+    "metallic.css": "5ef548dda65fca39c99768c675a1db045ff111e534fc96d904307be98e158f02",
+    "neon.css": "7eeceb9b26758176d2259d48997ae765808d3462fdaa914adc6d3551b0404e49",
+    "picker.css": "34aa6b825159776c28542c26ebbd57dde42e8c87065f5ad52ad396731a57cffe",
+    "picker.js": "672a8ad7bd8d333fa280c83404eae5e213cbba4d7d5f2180626fdc0ac5114dae",
+    "retro.css": "089c6b97cdec95550c71b01f3c83b081486db9d1ad67c5ab88d3e7c7c3e4771c",
+    "theme.css": "d7fa0046e75833279f17d71687d9cea620ad99527d1a6e41ecf5c2121498f661",
+    "themes.json": "46b80aa14e10a27752c83af77f8ccd51db18e1519f4e57719366977f732be9e0"
+  }
+}

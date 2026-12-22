@@ -1,22 +1,22 @@
-node_modules/
-release/
-dist/
-build-out/
+# real cards and contact details are private test data and never go in the repo
+*.aab
+*.apk
+*.jks
+*.keystore
 *.log
+*.onnx
+*.traineddata
+.DS_Store
 .env
 .env.*
-.DS_Store
-android/app/build/
 android/.gradle/
-*.apk
-*.aab
-*.keystore
-*.jks
+android/app/build/
+build-out/
+dist/
 local.properties
-# real cards and contact details are private test data and never go in the repo
+node_modules/
 private-test-cards/
-*.onnx
-spike/shell/android/local.properties
+release/
 spike/shell/android/.idea/
 spike/shell/android/capacitor-cordova-android-plugins/build/
-*.traineddata
+spike/shell/android/local.properties
