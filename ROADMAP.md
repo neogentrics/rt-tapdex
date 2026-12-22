@@ -20,20 +20,20 @@ Goal: Measure the risky parts before building. Nothing is released.
 - [ ] Prove an update end to end on a throwaway build: old version finds the new one, downloads, verifies and installs on restart. Settle where installed apps read updates from (the Reader reads its public GitHub releases; TapDex's repo is private, see open question 8)
 
 ## v0.2 | Alpha: design a card and share it
-Status: planned
+Status: being built
 Goal: Make a card, flip it, and send it to anyone.
 
-- [ ] The updater is in the very first desktop build testers install, because a build without it can never update itself (same Reader model, update card from recon-core)
-- [ ] Build a card from scratch: front and back, text, colours, shapes
-- [ ] Card holds name, phone, email, social links, website and a portfolio link
-- [ ] Cards float as 3D objects in dark space with one light, and flip by finger or mouse
-- [ ] Several cards of your own, one marked as the main card
-- [ ] Share a QR code of the card
-- [ ] Share by text, email or any installed app: the app lists the share targets and you pick
-- [ ] A web page of the floating card with a Save contact button, so a person without TapDex can keep it
-- [ ] A plain contact file (vCard) plus the download link, sent together
-- [ ] Looks from recon-theme, properly dressing the app's own screens
-- [ ] Android app and desktop app from the same build
+- [~] The updater is in the very first desktop build testers install, because a build without it can never update itself (same Reader model, update card from recon-core). Wired in and starts with the app; the end-to-end proof waits on where releases are published (open question 8)
+- [x] Build a card from scratch: front and back, text, colours, shapes, lines and a QR code on the card, with undo
+- [x] Card holds name, phone, email, social links, website and a portfolio link
+- [x] Cards float as 3D objects in dark space with one light, and flip by finger or mouse
+- [x] Several cards of your own, one marked as the main card
+- [x] Share a QR code of the card
+- [~] Share by text, email or any installed app: the app lists the share targets and you pick. Desktop has copy link and email; the phone share sheet comes with the Android shell
+- [~] A web page of the floating card with a Save contact button, so a person without TapDex can keep it. Built and tested from disk; it still has to be put on the website
+- [~] A plain contact file (vCard) plus the download link, sent together. Both exist (save the contact file, copy the link); sending them together by one action is not done yet
+- [x] Looks from recon-theme, properly dressing the app's own screens (themes and looks picked in Preferences)
+- [~] Android app and desktop app from the same build. The desktop app is done; the Android shell reusing the same screens comes next
 
 ## v0.3 | Alpha: the card wallet
 Status: planned
@@ -185,3 +185,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-18 Owner's answers: all picks accepted. Changes: iPhone is now planned and developed (v0.8, v1.4), tested live once the Apple account exists; the name changes if a real trademark or product conflict turns up.
 - 2026-12-19 Owner rule from the hub: every app auto-updates exactly like RT Markdown Reader. Added as a day-one 1.0 item (and the updater goes into the first alpha build). Android updates through Google Play; the website file shows the update card with a download link.
 - 2026-12-22 Owner said go. Private repo neogentrics/rt-tapdex created; step zero started on the devbox. Results so far in docs/step-zero-results.md.
+- 2026-12-22 Desktop alpha built on the devbox (v0.2.0-alpha.1): card designer, 3D card, share by QR, link, contact file and card file, the shared-card web page, updater and update card from recon-core, looks from recon-theme. 29 unit tests and two window tests pass. Android shell not started; owner tests Android after the desktop version works.
