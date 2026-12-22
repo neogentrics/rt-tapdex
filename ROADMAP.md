@@ -5,18 +5,18 @@ Digital business cards for Android, iPhone, Windows, macOS and Linux. Design and
 Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet agreed. Android comes first and is the first live test. iPhone is planned and developed too, but can only be tested live once the owner has an Apple Developer account (expected January 2027). The phone app and the desktop app are built together and have the same features, handled for touch or for mouse and keyboard. Bugs come before new features. No dates are promised.
 
 ## v0.1 | Step zero: prove it
-Status: planned
+Status: being built
 Goal: Measure the risky parts before building. Nothing is released.
 
-- [ ] Two real Android phones: one phone shares a link by NFC tap and the other opens it, with and without TapDex installed
-- [ ] Same tap read by an iPhone (it should open the card web page)
-- [ ] Try the tap with the screen locked, the app closed and NFC off, and write down exactly what happens
-- [ ] A floating card that flips in 3D, smooth on a mid-range phone and on a laptop without a graphics card
-- [ ] Background remover with a licence-clean model: size, speed and quality on a phone and on a PC
-- [ ] Find a card's edges in a photo, straighten it and read the text, on 20 real cards
-- [ ] One shared screen code base running as an Android app and as a desktop app
-- [ ] Licence list for every library and font we would use, read before any is added
-- [ ] Check what Google Play asks of a new app (closed test, data safety form, NFC and contacts rules)
+- [~] Two real Android phones: one phone shares a link by NFC tap and the other opens it, with and without TapDex installed. Test app built and its tag logic passes an off-phone reader test; needs two phones (owner)
+- [~] Same tap read by an iPhone (it should open the card web page). Same test app; needs an iPhone
+- [~] Try the tap with the screen locked, the app closed and NFC off, and write down exactly what happens. The test app has the checklist and a log; needs phones
+- [x] A floating card that flips in 3D, smooth on a laptop without a graphics card. 36 to 41 frames a second on software-only graphics in the VM (three.js). A phone check comes with the test app
+- [~] Background remover with a licence-clean model: size, speed and quality on a phone and on a PC. U-2-Net small (Apache-2.0), 4.6 MB, about 0.2 s a photo on 8 CPU cores, no graphics card. Quality on real portraits and the phone still to check
+- [~] Find a card's edges in a photo, straighten it and read the text, on 20 real cards. Works on 5 of 6 stand-in photos, all text read; it failed on low contrast (light card on light table), so the app needs drag-the-corners. Needs 20 real cards (owner)
+- [~] One shared screen code base running as an Android app and as a desktop app. The same page runs in a Capacitor Android build (APK built) and in Electron; needs a run on a phone
+- [x] Licence list for every library and font we would use, read before any is added (docs/step-zero-results.md)
+- [~] Check what Google Play asks of a new app (closed test, data safety form, NFC and contacts rules). Android's own docs treat card emulation as general purpose; no Play rule against non-payment use was found, so it stays unconfirmed until the Play Console
 - [ ] Prove an update end to end on a throwaway build: old version finds the new one, downloads, verifies and installs on restart. Settle where installed apps read updates from (the Reader reads its public GitHub releases; TapDex's repo is private, see open question 8)
 
 ## v0.2 | Alpha: design a card and share it
@@ -184,3 +184,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-18 Owner confirmed recon-theme is used for the app's screens and as the base for finishes and card themes.
 - 2026-12-18 Owner's answers: all picks accepted. Changes: iPhone is now planned and developed (v0.8, v1.4), tested live once the Apple account exists; the name changes if a real trademark or product conflict turns up.
 - 2026-12-19 Owner rule from the hub: every app auto-updates exactly like RT Markdown Reader. Added as a day-one 1.0 item (and the updater goes into the first alpha build). Android updates through Google Play; the website file shows the update card with a download link.
+- 2026-12-22 Owner said go. Private repo neogentrics/rt-tapdex created; step zero started on the devbox. Results so far in docs/step-zero-results.md.

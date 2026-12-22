@@ -15,3 +15,8 @@ android/.gradle/
 local.properties
 # real cards and contact details are private test data and never go in the repo
 private-test-cards/
+*.onnx
+spike/shell/android/local.properties
+spike/shell/android/.idea/
+spike/shell/android/capacitor-cordova-android-plugins/build/
+*.traineddata

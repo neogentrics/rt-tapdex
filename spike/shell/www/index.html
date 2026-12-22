@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TapDex spike</title>
+<style>
+body{margin:0;font:16px system-ui,sans-serif;background:#0b1230;color:#e8e6ff;padding:16px 16px 64px}
+h1{font-size:20px;margin:8px 0}h2{font-size:16px;margin:20px 0 6px;color:#ffe08a}
+button{font:inherit;padding:12px 14px;margin:4px 4px 4px 0;border-radius:10px;border:1px solid #6b5fd0;background:#241d5c;color:#fff}
+button.on{background:#f59e0b;color:#1d1840;border-color:#f59e0b}
+pre{background:#12183a;padding:10px;border-radius:8px;white-space:pre-wrap;font-size:13px;min-height:90px}
+li{margin:4px 0}small{color:#b9b5e6}
+</style></head><body>
+<h1>RT TapDex: step zero NFC test</h1>
+<small>Test build, not the app. Sends a link (and optionally a contact card) by NFC tap. Nothing leaves your phone.</small>
+<h2>This phone</h2><pre id="st">checking...</pre>
+<h2>Share</h2>
+<button id="b1">Share link only</button><button id="b2">Share link + contact card</button><button id="bs">Stop</button>
+<button id="bn">Open NFC settings</button>
+<small>Sharing only answers while this screen is open and a Share button is on. Leaving the app turns it off.</small>
+<h2>What to try (write down what happens)</h2>
+<ol>
+<li>Share link only, hold the back of this phone to another Android phone with the screen on. Does it open the link? Does it ask first?</li>
+<li>Same with the other phone's screen off, then locked.</li>
+<li>Same with an iPhone (screen on, then locked).</li>
+<li>Share link + contact card: does the other phone offer Add contact, the link, both, or nothing?</li>
+<li>Turn NFC off in settings, then tap Share: what does this page say?</li>
+<li>Switch to another app while Share is on, then tap: it must not answer.</li>
+<li>Try a case or a wallet on the phone, and tapping at different spots on the back.</li>
+</ol>
+<h2>Log</h2><pre id="log"></pre>
+<script>
+const T = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TapShare;
+const VCARD = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Sample Person\r\nORG:Example Studio\r\nTITLE:Designer\r\nTEL;TYPE=CELL:+1 555 0100\r\nEMAIL:sample@example.org\r\nURL:https://example.org/tapdex-spike\r\nEND:VCARD\r\n";
+const URL_ = "https://example.org/tapdex-spike";
+function show(s){
+  document.getElementById('st').textContent =
+    `Phone: ${s.manufacturer} ${s.model}, Android ${s.android}\nNFC chip: ${s.nfcPresent?'yes':'NO'}\nNFC turned on: ${s.nfcEnabled?'yes':'NO (turn it on in settings)'}\nCard emulation (needed to send): ${s.hce?'yes':'NO'}\nSharing now: ${s.active?'ON':'off'}\nTimes a reader found us: ${s.selects}   fully read: ${s.reads}   refused (sharing off): ${s.refused}`;
+  document.getElementById('log').textContent = (s.log||[]).slice().reverse().join('\n');
+  document.getElementById('b1').className = 'b1' && s.active && !s.vcard ? 'on':'';
+}
+async function poll(){ try{ show(await T.getStatus()); }catch(e){ document.getElementById('st').textContent='No NFC plugin: '+e; } }
+document.getElementById('b1').onclick = async()=>{ show(await T.start({url:URL_})); };
+document.getElementById('b2').onclick = async()=>{ show(await T.start({url:URL_, vcard:VCARD})); };
+document.getElementById('bs').onclick = async()=>{ show(await T.stop()); };
+document.getElementById('bn').onclick = ()=>T.openNfcSettings();
+poll(); setInterval(poll, 1000);
+</script></body></html>
