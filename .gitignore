@@ -1,0 +1,17 @@
+node_modules/
+release/
+dist/
+build-out/
+*.log
+.env
+.env.*
+.DS_Store
+android/app/build/
+android/.gradle/
+*.apk
+*.aab
+*.keystore
+*.jks
+local.properties
+# real cards and contact details are private test data and never go in the repo
+private-test-cards/

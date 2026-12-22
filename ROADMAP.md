@@ -1,0 +1,186 @@
+# RT TapDex roadmap
+
+Digital business cards for Android, iPhone, Windows, macOS and Linux. Design and share your own cards, and keep the cards other people give you. This file is the master list of every version and feature. The online roadmap page is built from it (`node docs/roadmap-page/build.mjs`), so change this file first.
+
+Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet agreed. Android comes first and is the first live test. iPhone is planned and developed too, but can only be tested live once the owner has an Apple Developer account (expected January 2027). The phone app and the desktop app are built together and have the same features, handled for touch or for mouse and keyboard. Bugs come before new features. No dates are promised.
+
+## v0.1 | Step zero: prove it
+Status: planned
+Goal: Measure the risky parts before building. Nothing is released.
+
+- [ ] Two real Android phones: one phone shares a link by NFC tap and the other opens it, with and without TapDex installed
+- [ ] Same tap read by an iPhone (it should open the card web page)
+- [ ] Try the tap with the screen locked, the app closed and NFC off, and write down exactly what happens
+- [ ] A floating card that flips in 3D, smooth on a mid-range phone and on a laptop without a graphics card
+- [ ] Background remover with a licence-clean model: size, speed and quality on a phone and on a PC
+- [ ] Find a card's edges in a photo, straighten it and read the text, on 20 real cards
+- [ ] One shared screen code base running as an Android app and as a desktop app
+- [ ] Licence list for every library and font we would use, read before any is added
+- [ ] Check what Google Play asks of a new app (closed test, data safety form, NFC and contacts rules)
+- [ ] Prove an update end to end on a throwaway build: old version finds the new one, downloads, verifies and installs on restart. Settle where installed apps read updates from (the Reader reads its public GitHub releases; TapDex's repo is private, see open question 8)
+
+## v0.2 | Alpha: design a card and share it
+Status: planned
+Goal: Make a card, flip it, and send it to anyone.
+
+- [ ] The updater is in the very first desktop build testers install, because a build without it can never update itself (same Reader model, update card from recon-core)
+- [ ] Build a card from scratch: front and back, text, colours, shapes
+- [ ] Card holds name, phone, email, social links, website and a portfolio link
+- [ ] Cards float as 3D objects in dark space with one light, and flip by finger or mouse
+- [ ] Several cards of your own, one marked as the main card
+- [ ] Share a QR code of the card
+- [ ] Share by text, email or any installed app: the app lists the share targets and you pick
+- [ ] A web page of the floating card with a Save contact button, so a person without TapDex can keep it
+- [ ] A plain contact file (vCard) plus the download link, sent together
+- [ ] Looks from recon-theme, properly dressing the app's own screens
+- [ ] Android app and desktop app from the same build
+
+## v0.3 | Alpha: the card wallet
+Status: planned
+Goal: Keep other people's cards and find them again.
+
+- [ ] Photograph a card with the camera, or open a picture of one
+- [ ] Ask "is there a back to this card?" and photograph it if so; otherwise keep it as is
+- [ ] Front and back kept together, shown as a card you can flip
+- [ ] Details read off the card (name, number, email) and stored as data you can fix
+- [ ] Gallery view of all cards
+- [ ] Search box that finds people and companies
+- [ ] Offer to save to the phone's contacts, with the person's photo from the card, else the company logo
+- [ ] Cards stay on your own device
+
+## v0.4 | Beta: NFC tap
+Status: planned
+Goal: Phone to phone sharing with a tap.
+
+- [ ] Tap to share on Android, only after you ask for it and only while NFC is on
+- [ ] If NFC is off, explain and take you to the NFC setting
+- [ ] Receive a tap: a card opens in TapDex, or on the web page if TapDex is not installed
+- [ ] Offer to put a received card in the wallet
+- [ ] QR code always offered as the fallback
+- [ ] Plain explanation of what is shared before any tap
+
+## v0.5 | Beta: photo to card, background remover, finishes
+Status: planned
+Goal: Turn a real card into a good-looking digital one.
+
+- [ ] Scan or photograph your own card and turn it into an editable digital card
+- [ ] Import images
+- [ ] Built-in background remover, works with no other app installed
+- [ ] Hand a picture to RT Photos for more work, only if RT Photos is installed; otherwise suggest it, never require it
+- [ ] Finishes: metallic, crystal, matte, glass, built on recon-theme
+- [ ] Ready-made themes
+- [ ] Remove hidden details (place, camera) from imported pictures
+
+## v0.6 | Beta: sync between phone and desktop
+Status: planned
+Goal: Your cards on every device, held by nobody but you.
+
+- [ ] Sync through Google Drive or Dropbox, your own account, no TapDex server
+- [ ] Sign in to the cloud once; you choose which folder is used
+- [ ] Both phone and desktop edit; clashes are shown, never silently overwritten
+- [ ] Turn sync off and keep everything on the device
+- [ ] Encrypt cards before they leave the device
+
+## v0.7 | Beta: find cards again, and a profile page
+Status: planned
+Goal: Organise the wallet and show yourself well.
+
+- [ ] Groups you create
+- [ ] Tags
+- [ ] Notes on each card, such as where you met
+- [ ] Search across names, companies, tags and notes
+- [ ] A themed profile page like Linktree, with your QR code
+- [ ] Short video on a card
+- [ ] Portfolio on a card
+
+## v0.8 | Beta: iPhone
+Status: planned
+Goal: The same app on iPhone, written so it is ready to test the day the Apple account exists.
+
+- [ ] Keep the shared screens free of Android-only assumptions from v0.2 on
+- [ ] iPhone app from the same screens (build needs a Mac and the Apple Developer account)
+- [ ] Share by QR code, share sheet and link; receive a card from an Android tap by reading it
+- [ ] Camera scan, wallet, search and save to contacts on iPhone
+- [ ] Sync through Google Drive or Dropbox on iPhone too
+- [ ] Test on real iPhones, then TestFlight with Rahat and other testers
+
+## v1.0 | First release
+Status: planned
+Goal: Something to put on the store and the website.
+
+- [ ] Google Play release, after the required closed test
+- [ ] Downloads from the website for Windows, macOS, Linux and an Android file
+- [ ] Auto-update exactly like RT Markdown Reader (owner rule, 2026-12-19): checks on start and every 6 hours, downloads in the background, and installs on restart; Windows installed app and Linux AppImage replace themselves
+- [ ] The standard Recon update card at the bottom, with Later, taken from recon-core by tag (never copied); Mac and Linux .deb get "Open the download page"
+- [ ] Android: the Play build updates through Google Play; the website file shows the same card with "Open the download page" (an Android app cannot replace itself without Play)
+- [ ] Updates tested the Reader's way: restart test, e2e test of the card, and a real old-to-new upgrade on each system before 1.0
+- [ ] The shared "link all apps" question on first start
+- [ ] Help, keyboard shortcuts, screen-reader labels, large-text support
+- [ ] Privacy page that says plainly what leaves the device, which is nothing unless you share it
+- [ ] Third-party notices for every library, font and picture
+- [ ] Test with the owner's phone, Rahat's Mac and a second Android phone
+
+## v1.1 | Company lookup
+Status: planned
+Goal: Know more about the company on a card, when you ask.
+
+- [ ] Optional "look up this company", off until you turn it on
+- [ ] Sends only the company name, shows what it sends first
+- [ ] Source with a licence we can use, shown with its credit
+
+## v1.2 | Sync on your own network
+Status: planned
+Goal: Sync with no cloud account at all.
+
+- [ ] Phone and desktop find each other on the same Wi-Fi and swap cards
+- [ ] Shows a pairing code on both screens before anything moves
+
+## v1.3 | Sync with your own server
+Status: planned
+Goal: For the owner's server once it is moved and set up.
+
+- [ ] Sync with a server you run yourself
+- [ ] No TapDex-run server ever holds anyone's cards
+
+## v1.4 | More stores
+Status: planned
+Goal: Offer TapDex where Mac and Windows people look for apps.
+
+- [ ] Apple App Store for iPhone
+- [ ] Mac App Store, tested on real Macs
+- [ ] Microsoft Store, tested the same way
+- [ ] Each store's own rules read and met before submitting
+
+## Later ideas
+
+- [?] Swap cards both ways with one double tap
+- [?] Event mode: collect cards at a conference, tag them all at once
+- [?] Export the wallet to CSV or a contacts file
+- [?] Cards that show a different face to different people
+- [?] Team cards that share one look
+- [?] Print-ready card file for a print shop
+- [?] Wallet widget on the phone home screen
+
+## Not planned
+
+- A TapDex server that stores people's cards or contacts
+- Adverts, trackers or selling any data
+- Any library or font under GPL, AGPL, a non-commercial licence, no licence, or a patent-encumbered codec, unless the owner decides otherwise
+- Bank cards or payments: TapDex is business cards only
+- Occult, alchemy or eye symbols in the app's own art
+
+## How a card travels
+
+| Way | Phone to phone | Receiver has TapDex | Receiver has no TapDex |
+|---|---|---|---|
+| NFC tap (Android) | Yes, v0.4 | Opens in the app | Opens the card web page |
+| QR code | Yes, v0.2 | Opens in the app | Opens the card web page |
+| Text, email, any app | Yes, v0.2 | Opens in the app | Web page link and a contact file |
+| Contact file (vCard) | Yes, v0.2 | Imports it | Saves straight to contacts |
+
+## Changes to this roadmap
+
+- 2026-12-18 First draft from the owner's voice call. Nothing built, no repository yet.
+- 2026-12-18 Owner confirmed recon-theme is used for the app's screens and as the base for finishes and card themes.
+- 2026-12-18 Owner's answers: all picks accepted. Changes: iPhone is now planned and developed (v0.8, v1.4), tested live once the Apple account exists; the name changes if a real trademark or product conflict turns up.
+- 2026-12-19 Owner rule from the hub: every app auto-updates exactly like RT Markdown Reader. Added as a day-one 1.0 item (and the updater goes into the first alpha build). Android updates through Google Play; the website file shows the update card with a download link.
