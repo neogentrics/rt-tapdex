@@ -17,7 +17,7 @@ Goal: Measure the risky parts before building. Nothing is released.
 - [~] One shared screen code base running as an Android app and as a desktop app. The same page runs in a Capacitor Android build (APK built) and in Electron; needs a run on a phone
 - [x] Licence list for every library and font we would use, read before any is added (docs/step-zero-results.md)
 - [~] Check what Google Play asks of a new app (closed test, data safety form, NFC and contacts rules). Android's own docs treat card emulation as general purpose; no Play rule against non-payment use was found, so it stays unconfirmed until the Play Console
-- [ ] Prove an update end to end on a throwaway build: old version finds the new one, downloads, verifies and installs on restart. Settle where installed apps read updates from (the Reader reads its public GitHub releases; TapDex's repo is private, see open question 8)
+- [ ] Prove an update end to end on a throwaway build: old version finds the new one, downloads, verifies and installs on restart. Updates are read from the public repo neogentrics/rt-tapdex-releases (owner's answer to open question 8); the proof still has to be run
 
 ## v0.2 | Alpha: design a card and share it
 Status: being built
@@ -186,3 +186,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-19 Owner rule from the hub: every app auto-updates exactly like RT Markdown Reader. Added as a day-one 1.0 item (and the updater goes into the first alpha build). Android updates through Google Play; the website file shows the update card with a download link.
 - 2026-12-22 Owner said go. Private repo neogentrics/rt-tapdex created; step zero started on the devbox. Results so far in docs/step-zero-results.md.
 - 2026-12-22 Desktop alpha built on the devbox (v0.2.0-alpha.1): card designer, 3D card, share by QR, link, contact file and card file, the shared-card web page, updater and update card from recon-core, looks from recon-theme. 29 unit tests and two window tests pass. Android shell not started; owner tests Android after the desktop version works.
+- 2026-12-22 Owner answered open question 8: installers and update files go in a public releases-only repo, neogentrics/rt-tapdex-releases (created, README only). The private code repo stays private.
