@@ -18,7 +18,7 @@ function createRemover(modelPath = path.join(__dirname, '..', '..', 'assets', 'u
       const input = toInput(rgba);
       session = session ?? start();
       let ready;
-      try { ready = await session; } catch { session = null; throw new Error('The background remover could not start.'); }
+      try { ready = await session; } catch (cause) { session = null; throw new Error('The background remover could not start.', { cause }); }
       const out = await ready.s.run({ [ready.s.inputNames[0]]: new ready.ort.Tensor('float32', input, [1, 3, SIZE, SIZE]) });
       return toMask(out[ready.s.outputNames[0]].data);
     },
