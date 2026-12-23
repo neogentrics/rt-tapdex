@@ -74,7 +74,7 @@ async function findUpdate(fetchImpl, current) {
 
 /**
  * phone: { files: {read, write, rename, remove, list}, shareFile(name, {text} | {base64}, title), shareText(text, title),
- *          copy(text), open(url), pickFile() -> Uint8Array|null, addContact(fields), readLines(picture), fetch }
+ *          copy(text), open(url), pickFile() -> Uint8Array|null, addContact(fields), readLines(picture), tap: {status, start, stop, openSettings, takeLink, onLink}, fetch }
  * options: { version, checkUpdates: false for the Play build (Google Play updates it) }
  */
 function createBridge(phone, { version, checkUpdates = true } = {}) {
@@ -138,6 +138,12 @@ function createBridge(phone, { version, checkUpdates = true } = {}) {
       }),
     },
     read: { lines: outside((picture) => phone.readLines(picture)) },
+    tap: phone.tap && {
+      status: outside(() => phone.tap.status()),
+      start: outside((link) => { if (!isHttps(link)) throw new Error('That is not a card link.'); return phone.tap.start(link); }),
+      stop: outside(() => phone.tap.stop()), openSettings: outside(() => phone.tap.openSettings()),
+      takeLink: outside(() => phone.tap.takeLink()), onLink: (fn) => phone.tap.onLink(fn),
+    },
     openExternal: outside((url) => { if (!isHttps(url)) throw new Error('Only https links open.'); phone.open(url); }),
     update: {
       status: outside(() => status), check: outside(check), install: outside(() => false), later: outside(() => {}),

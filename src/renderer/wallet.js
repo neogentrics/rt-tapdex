@@ -250,5 +250,7 @@ export function createWallet(host, { toast, fail }) {
     dialog.showModal();
   }
 
-  return { refresh, show: back, flush: () => (view.timer ? save().catch(fail) : Promise.resolve()), addPicture: (blob) => loadPicture(blob).then(adjust) };
+  async function addCard(card, source) { if (view.timer) await save().catch(fail); await openNew(fromCard(card, source)); }
+
+  return { addCard, refresh, show: back, flush: () => (view.timer ? save().catch(fail) : Promise.resolve()), addPicture: (blob) => loadPicture(blob).then(adjust) };
 }

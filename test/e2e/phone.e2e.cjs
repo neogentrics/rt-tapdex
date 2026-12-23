@@ -39,6 +39,19 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tapdex-phone-'));
   assert.equal(await win.innerText('#s-email'), 'Share with an app…'); console.log('ok 5 share tab has the phone wording');
   await win.waitForTimeout(900); await win.reload();
   await win.waitForSelector('#f-name'); assert.equal(await win.inputValue('#f-name'), 'Ana Rivera'); assert.equal(await win.inputValue('#f-phone'), '+1 555 0142'); console.log('ok 6 the card is still there after a restart');
+  // Tap to share: no NFC in a browser, so the button is hidden; then the phone's part is played to check the screens.
+  assert.equal(await win.locator('#s-tap').isVisible(), false);
+  await win.evaluate(() => {
+    const ok = (value) => Promise.resolve({ ok: true, value });
+    window.__nfc = { able: true, on: false, delivered: false, sent: '' };
+    Object.assign(window.tapdex.tap, { status: () => ok({ ...window.__nfc }), start: (u) => { window.__nfc.sent = u; return ok({}); }, stop: () => ok(null), openSettings: () => ok(null) });
+    document.getElementById('s-tap').hidden = false;
+  });
+  await win.click('#tab-share'); await win.click('#s-tap'); await win.waitForSelector('dialog.tap >> text=NFC is off'); await noSideways('nfc off');
+  await win.evaluate(() => { window.__nfc.on = true; }); await win.click('dialog.tap >> text=Try again'); await win.waitForSelector('dialog.tap >> text=Waiting for a tap');
+  assert.match(await win.evaluate(() => window.__nfc.sent), /^https:\/\/recontowers\.com\/tapdex\/card\/#c=/); await win.screenshot({ path: path.join(shots, 'p8-tap.png') });
+  await win.evaluate(() => { window.__nfc.delivered = true; }); await win.waitForSelector('dialog.tap >> text=Card read'); await win.click('dialog.tap >> text=Done'); console.log('ok tap screens: NFC off is explained, then waiting, then read');
+
   await win.click('#mode-wallet'); await win.waitForSelector('.wallet-home'); await noSideways('wallet');
   const photo = await win.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d'); g.fillStyle = '#453a2e'; g.fillRect(0, 0, 1200, 900);

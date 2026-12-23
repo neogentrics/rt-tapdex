@@ -4,6 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { essentialsLink } = require('../../src/shared/link.js');
+const { newCard } = require('../../src/shared/card.js');
 
 const ID = 'com.recontowers.tapdex';
 const shots = process.argv[2] || 'emulator-shots'; mkdirSync(shots, { recursive: true });
@@ -57,5 +61,15 @@ const added = await js(`window.tapdex.wallet.toContacts('${id}').then((r) => r.o
 await wait(3000);
 if (added === 'opened') { const top = front(); assert.ok(!top.startsWith(ID), `no contact screen: ${top}`); console.log(`ok the new-contact screen opens (${top})`); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500); }
 else { assert.equal(added, 'No contacts app on this phone.'); console.log('ok the native part answers (this cut-down phone image has no contacts app)'); }
+// A card arriving by tap (the same message Android sends the app when this phone touches another) and by opening a link.
+assert.equal(await js(`document.querySelector('#s-tap').hidden`), true); console.log('ok with no NFC in the phone, Tap to share is not offered');
+const link = essentialsLink(newCard('night', { name: 'Sam Poe', company: 'Poe and Co', phone: '+1 555 0100' }, ''), '');
+const sendCard = (action) => adb('shell', `am start -W -a ${action} -d '${link}' -n ${ID}/.MainActivity`);
+const count = () => js(`window.tapdex.wallet.list().then((r) => r.value.length)`);
+let before = await count();
+sendCard('android.nfc.action.NDEF_DISCOVERED'); await until(`!!document.querySelector('dialog.tap[open]')`, 'the card offer'); assert.match(await js(`document.querySelector('dialog.tap').innerText`), /Sam Poe, Poe and Co/); await shot('e8-arrived');
+await js(`[...document.querySelectorAll('dialog.tap button')].find((b) => b.textContent === 'Add to wallet').click()`); await until(`!!document.querySelector('#w-name') && document.querySelector('#w-name').value === 'Sam Poe'`, 'the card in the wallet'); assert.equal(await count(), before + 1); console.log('ok a tapped card is offered, and kept when asked');
+adb('shell', 'am', 'force-stop', ID); ws.close(); sendCard('android.intent.action.VIEW'); await open(); await until(`!!document.querySelector('dialog.tap[open]')`, 'the offer after a cold start'); before = await count();
+await js(`[...document.querySelectorAll('dialog.tap button')].find((b) => b.textContent === 'No thanks').click()`); assert.equal(await count(), before); console.log('ok a card link opens the app from closed, and "No thanks" keeps nothing');
 console.log(`window errors: ${errors.length ? errors.join(' | ') : 'none'}`);
 ws.close(); process.exit(0);

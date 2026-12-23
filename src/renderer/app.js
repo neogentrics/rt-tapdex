@@ -1,6 +1,7 @@
 import { createStage } from './stage.js';
 import { createDesigner } from './designer.js';
 import { createWallet } from './wallet.js';
+import { setUpTap } from './tap.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
 import { newCard, cleanUrl, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
@@ -195,6 +196,9 @@ async function setMode(next) {
 }
 $('mode-mine').addEventListener('click', () => setMode('mine').catch(fail));
 $('mode-wallet').addEventListener('click', () => setMode('wallet').catch(fail));
+
+// Tap to share, and cards that arrive by tap or link (phones only).
+setUpTap({ toast, fail, shareLink: async () => { await flushSave(); return essentialsLink(state.card, pageUrl()); }, receive: async (card) => { await setMode('wallet'); await wallet.addCard(card, 'link'); } });
 
 // ---------- menu ----------
 window.tapdex.onMenu(async (name) => {

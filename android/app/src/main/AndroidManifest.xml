@@ -22,7 +22,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- A card from a tap, or a card link opened on this phone. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="https" android:host="recontowers.com" android:pathPrefix="/tapdex/card" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="recontowers.com" android:pathPrefix="/tapdex/card" />
+            </intent-filter>
+
         </activity>
+
+        <service
+            android:name=".TapService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/tap_service" />
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -38,4 +61,8 @@
     <!-- Only for asking whether a newer version is out; cards are never sent anywhere by the app. -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- For "Tap to share". Phones without NFC can still install and use everything else. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
 </manifest>

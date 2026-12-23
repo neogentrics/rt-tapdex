@@ -130,3 +130,5 @@ dialog.scan { width: min(760px, 94vw); }
   .detail-picture, .detail-cols .form { flex: 1 1 100%; }
 }
 .contact-photo { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rule-strong); }
+dialog.tap { text-align: center; }
+dialog.tap svg { width: 160px; height: 160px; display: block; margin: 8px auto; background: #fff; padding: 6px; border-radius: 8px; }

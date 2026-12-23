@@ -8,6 +8,7 @@ import { createBridge } from './bridge.js';
 import { readLines } from './reader.js';
 
 const Contacts = registerPlugin('Contacts');
+const Tap = registerPlugin('Tap', { web: () => ({ status: async () => ({ able: false, on: false }), takeLink: async () => ({ url: '' }), stop: async () => {}, addListener: async () => ({}) }) });
 
 const DATA = Directory.Data;
 const files = {
@@ -46,6 +47,10 @@ const phone = {
   },
   addContact: (fields) => Contacts.add(fields),
   readLines,
+  tap: {
+    status: () => Tap.status(), start: (url) => Tap.start({ url }), stop: () => Tap.stop(), openSettings: () => Tap.openSettings(),
+    takeLink: async () => (await Tap.takeLink()).url, onLink: (fn) => { Tap.addListener('link', fn); },
+  },
   fetch: (...a) => fetch(...a),
 };
 
