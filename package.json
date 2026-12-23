@@ -52,6 +52,8 @@
     "nsis": { "artifactName": "RT-TapDex-Setup-${version}.${ext}" },
     "portable": { "artifactName": "RT-TapDex-Portable-${version}.${ext}" },
     "mac": { "category": "public.app-category.business", "target": ["dmg"] },
+    "dmg": { "artifactName": "RT-TapDex-${version}-mac-${arch}.${ext}" },
+    "rpm": { "fpm": ["--rpm-rpmbuild-define", "_build_id_links none"] },
     "toolsets": { "appimage": "1.0.3" },
     "linux": { "target": ["AppImage", "deb", "rpm"], "category": "Office", "maintainer": "Recon Towers Dev Department <author@neogentrics.com>" },
     "publish": [{ "provider": "github", "owner": "neogentrics", "repo": "rt-tapdex-releases", "releaseType": "release" }]

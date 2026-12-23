@@ -1,0 +1,30 @@
+# Builds the Mac app (the only one that can't be built on our own Linux machine). Run it by hand: it uses paid minutes on a private repo.
+name: Mac build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Say how the app is signed
+        run: codesign -dv --verbose=2 "release/mac-arm64/RT TapDex.app" 2>&1 || true
+      - name: Start the built app once
+        run: node test/e2e/packaged.mjs "release/mac-arm64/RT TapDex.app/Contents/MacOS/RT TapDex" mac-first-start.jpg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: |
+            release/*.dmg
+            mac-first-start.jpg
