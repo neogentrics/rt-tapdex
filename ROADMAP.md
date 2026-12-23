@@ -110,6 +110,7 @@ Goal: Something to put on the store and the website.
 
 - [ ] Google Play release, after the required closed test
 - [ ] Downloads from the website for Windows, macOS, Linux (AppImage, .deb and a Fedora .rpm) and an Android file
+- [ ] Supported Windows is 10 22H2 (build 19045) or later, no server editions; the installer checks it with the shared check (owner rule, 2026-12-22; needed before the first desktop release)
 - [ ] Nothing to install by hand (owner rule, 2026-12-22): a native Fedora build, and an AppImage that starts without libfuse2; tried on clean systems, Fedora included
 - [ ] Auto-update exactly like RT Markdown Reader (owner rule, 2026-12-19): checks on start and every 6 hours, downloads in the background, and installs on restart; Windows installed app and Linux AppImage replace themselves
 - [ ] The standard Recon update card at the bottom, with Later, taken from recon-core by tag (never copied); Mac, Linux .deb and Fedora .rpm get "Open the download page"
@@ -191,3 +192,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-22 Android shell built from the same screens (Capacitor): phone storage, share sheet, card file import, narrow layout, update card for the website APK. Debug APK built; not yet run on a phone or emulator.
 - 2026-12-22 Owner rule from the hub: a native Fedora build (.rpm) and no build that needs anything installed by hand (AppImage without libfuse2). Build settings changed; no Linux package built or tried yet.
 - 2026-12-22 First Windows files built (installer and portable, unsigned; the portable one opens on Windows). Android APK run on a virtual phone (Android 15): cards are saved and survive a restart, the share sheet opens, Back works. No real phone yet.
+- 2026-12-22 Owner rule from the hub: new packaging rules apply from the first desktop release. Supported Windows is 10 22H2 or later, no server editions, checked by the installer. Waiting for the shared installer check; the test builds made so far do not have it.

@@ -9,6 +9,8 @@ A digital business card app with two jobs:
 
 Android and desktop (Windows, macOS, Linux) are built together. iPhone is planned and developed too (owner, 2026-12-18) but cannot be tested live until he has an Apple Developer account, expected January 2027. Android is the first live test. Later the Mac App Store and Microsoft Store, tested the same way. Same features on both, handled for touch or for mouse and keyboard. Offered on Google Play and as downloads on the owner's website; iPhone and the other stores follow. Standalone app: it needs no other Recon Towers app.
 
+**Supported Windows** (owner rule, 2026-12-22, from the first release): Windows 10 22H2 (build 19045) or later, no server editions. The installer checks this and says so; the check is the shared one coming from the RT Calculator planning session, taken by tag, not written here. The portable file has no installer, so how it is covered is settled when the shared check arrives.
+
 **Every build installs without extra steps** (owner rule, 2026-12-22). Every app gets a native Fedora build: Linux ships an AppImage, a .deb and a Fedora .rpm. No build may need the person to install anything else by hand: the .deb and .rpm bring their own dependencies through the package manager, and the AppImage is built with the static runtime so it starts without libfuse2. Each is tried on a clean system, Fedora included, before release.
 
 ## Name
