@@ -6,15 +6,27 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const http = require('node:http');
 
 const root = path.join(__dirname, '..', '..');
 const shots = process.env.TAPDEX_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'tapdex-shots-'));
-const env = { ...process.env, TAPDEX_SOFTWARE_GL: '1', TAPDEX_PAGE_URL: `file://${path.join(root, 'dist', 'mobile', 'index.html')}` }; delete env.ELECTRON_RUN_AS_NODE;
+// Served the way the phone serves it (from localhost), so the text reader's worker and files load as they will there.
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const site = path.join(root, 'dist', 'mobile');
+const server = http.createServer((req, res) => {
+  const file = path.join(site, path.normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^([/\\]|\.\.)+/, '') || 'index.html');
+  fs.readFile(file, (err, body) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); res.end(body); });
+});
+const env = { ...process.env, TAPDEX_SOFTWARE_GL: '1' }; delete env.ELECTRON_RUN_AS_NODE;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tapdex-phone-'));
 
 (async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); env.TAPDEX_PAGE_URL = `http://localhost:${server.address().port}/index.html`;
   const app = await electron.launch({ args: [path.join(__dirname, 'page-host.cjs'), '--no-sandbox', `--user-data-dir=${profile}`], env });
-  const win = await app.firstWindow(); const errors = []; win.on('pageerror', (e) => errors.push(String(e)));
+  const win = await app.firstWindow(); const errors = []; win.on('pageerror', (e) => errors.push(String(e))); win.on('console', (m) => {
+    // With nothing released yet, asking GitHub for the newest version answers "not found"; that is expected.
+    if (m.type() === 'error' && !/favicon|Autofill/.test(m.text()) && !m.location().url.startsWith('https://api.github.com/')) errors.push(m.text() + ' ' + m.location().url);
+  });
   await win.setViewportSize({ width: 390, height: 780 });
   const noSideways = async (where) => assert.ok(await win.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && document.getElementById('main').scrollWidth <= document.getElementById('main').clientWidth + 1), `${where} scrolls sideways`);
 
@@ -27,5 +39,20 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tapdex-phone-'));
   assert.equal(await win.innerText('#s-email'), 'Share with an app…'); console.log('ok 5 share tab has the phone wording');
   await win.waitForTimeout(900); await win.reload();
   await win.waitForSelector('#f-name'); assert.equal(await win.inputValue('#f-name'), 'Ana Rivera'); assert.equal(await win.inputValue('#f-phone'), '+1 555 0142'); console.log('ok 6 the card is still there after a restart');
-  await app.close(); assert.deepEqual(errors, []); console.log('all passed');
+  await win.click('#mode-wallet'); await win.waitForSelector('.wallet-home'); await noSideways('wallet');
+  const photo = await win.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d'); g.fillStyle = '#453a2e'; g.fillRect(0, 0, 1200, 900);
+    g.fillStyle = '#f5f2ea'; g.fillRect(100, 180, 1000, 570); g.fillStyle = '#222'; g.font = 'bold 66px sans-serif'; g.fillText('Maria Gonzalez', 160, 310);
+    g.font = '40px sans-serif'; g.fillText('Lumen Print Studio', 160, 390); g.fillText('+1 555 010 4477', 160, 560); g.fillText('maria@lumenprint.com', 160, 630);
+    return c.toDataURL('image/jpeg', 0.92).split(',')[1];
+  });
+  const file = path.join(profile, 'card.jpg'); fs.writeFileSync(file, Buffer.from(photo, 'base64'));
+  const chooser = win.waitForEvent('filechooser'); await win.click('text=Add from a picture…'); await (await chooser).setFiles(file);
+  await win.waitForSelector('dialog.scan .corner-canvas'); await win.screenshot({ path: path.join(shots, 'p5-corners.png') });
+  await win.click('dialog.scan >> text=Use this'); await win.click('dialog.scan >> text=No, keep it as it is');
+  await win.waitForSelector('#w-name', { timeout: 120000 });
+  assert.equal(await win.inputValue('#w-name'), 'Maria Gonzalez'); assert.equal(await win.inputValue('#w-email'), 'maria@lumenprint.com'); await noSideways('wallet card'); await win.screenshot({ path: path.join(shots, 'p6-wallet-card.png') }); console.log('ok 7 the phone reads a photographed card by itself');
+  await win.click('text=Back to the wallet'); await win.waitForSelector('.tile'); await noSideways('wallet list'); await win.screenshot({ path: path.join(shots, 'p7-wallet.png') });
+  await win.reload(); await win.waitForSelector('body[data-state=ready]'); await win.click('#mode-wallet'); await win.waitForSelector('.tile'); console.log('ok 8 the wallet card is still there after a restart');
+  await app.close(); server.close(); assert.deepEqual(errors, []); console.log('all passed');
 })().catch((e) => { console.error(e); process.exit(1); });

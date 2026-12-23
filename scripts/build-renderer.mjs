@@ -1,6 +1,7 @@
 // Bundles the window into dist/renderer.
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,11 +37,19 @@ const { version } = createRequire(import.meta.url)('../package.json');
 rmSync(mobile, { recursive: true, force: true });
 mkdirSync(mobile, { recursive: true });
 const page = readFileSync(join(root, 'src/renderer/index.html'), 'utf8');
-const phonePage = page.replace("img-src 'self' data: blob:", "img-src 'self' data: blob:; connect-src https://api.github.com").replace('initial-scale=1', 'initial-scale=1, viewport-fit=cover');
-if (!phonePage.includes('connect-src') || !phonePage.includes('viewport-fit')) throw new Error('The phone page could not be made from index.html.');
+// The phone also reads cards inside the window, so it may run the reader's compiled code and its worker (files in the app only).
+const phonePage = page.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'").replace("img-src 'self' data: blob:", "img-src 'self' data: blob:; connect-src 'self' data: https://api.github.com").replace('initial-scale=1', 'initial-scale=1, viewport-fit=cover');
+if (!phonePage.includes('connect-src') || !phonePage.includes('wasm-unsafe-eval') || !phonePage.includes('viewport-fit')) throw new Error('The phone page could not be made from index.html.');
 writeFileSync(join(mobile, 'index.html'), phonePage);
 await build({
   entryPoints: { app: join(root, 'src/mobile/entry.js'), style: join(root, 'src/renderer/style.css') },
   outdir: mobile, bundle: true, format: 'iife', platform: 'browser', target: ['chrome120'], minify: true, legalComments: 'linked', logLevel: 'warning',
   loader: { '.json': 'json' }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.TAPDEX_VERSION': JSON.stringify(version), 'process.env.TAPDEX_CHANNEL': JSON.stringify(process.env.TAPDEX_CHANNEL || 'web') },
 });
+
+// The text reader's files for the phone. The language data is unpacked here: Android's build tools rename .gz files.
+const ocr = join(mobile, 'ocr');
+mkdirSync(ocr, { recursive: true });
+cpSync(join(root, 'node_modules/tesseract.js/dist/worker.min.js'), join(ocr, 'worker.min.js'));
+for (const kind of ['', '-simd', '-relaxedsimd']) cpSync(join(root, `node_modules/tesseract.js-core/tesseract-core${kind}-lstm.wasm.js`), join(ocr, `tesseract-core${kind}-lstm.wasm.js`));
+writeFileSync(join(ocr, 'eng.traineddata'), gunzipSync(readFileSync(join(root, 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'))));

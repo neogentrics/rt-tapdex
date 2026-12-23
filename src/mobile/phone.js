@@ -3,7 +3,11 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Clipboard } from '@capacitor/clipboard';
 import { App } from '@capacitor/app';
+import { registerPlugin } from '@capacitor/core';
 import { createBridge } from './bridge.js';
+import { readLines } from './reader.js';
+
+const Contacts = registerPlugin('Contacts');
 
 const DATA = Directory.Data;
 const files = {
@@ -40,6 +44,8 @@ const phone = {
       document.body.append(input); input.click();
     });
   },
+  addContact: (fields) => Contacts.add(fields),
+  readLines,
   fetch: (...a) => fetch(...a),
 };
 
