@@ -13,8 +13,14 @@ contextBridge.exposeInMainWorld('tapdex', {
   read: { lines: call('read:lines') },
   cutout: { mask: call('cutout:mask') },
   sync: { status: call('sync:status'), now: call('sync:now'), setup: call('sync:setup'), unlockWith: call('sync:unlock'), off: call('sync:off') },
+  incoming: { take: call('file:take'), onFile: listen('file:incoming') },
   openExternal: call('app:openExternal'),
   update: { status: call('update:status'), install: call('update:install'), openPage: call('update:openPage'), check: call('update:check'), later: call('update:later'), onStatus: listen('update:status') },
   onMenu: listen('menu'),
+  // Closing never loses work: the window says when something is unsaved, and saves when asked before it closes.
+  close: {
+    report: (pending) => ipcRenderer.send('close-guard:state', { pending: !!pending }),
+    onSave: (fn) => ipcRenderer.on('close-guard:save', async (_e, id) => { let ok = false; try { ok = await fn(); } finally { ipcRenderer.send('close-guard:saved', { id, ok }); } }),
+  },
   textSize: call('app:textSize'),
 });

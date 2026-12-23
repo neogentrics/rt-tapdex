@@ -20,7 +20,7 @@ cpSync(join(root, 'src/renderer/index.html'), join(out, 'index.html'));
 await build({
   entryPoints: { app: join(root, 'src/renderer/app.js'), style: join(root, 'src/renderer/style.css') },
   outdir: out, bundle: true, format: 'iife', platform: 'browser', target: ['chrome130'], minify: true, legalComments: 'linked', logLevel: 'warning',
-  loader: { '.json': 'json', '.txt': 'text' }, define: { 'process.env.NODE_ENV': '"production"' },
+  loader: { '.json': 'json', '.txt': 'text', '.md': 'text' }, define: { 'process.env.NODE_ENV': '"production"' },
 });
 
 // The page that opens a shared card (for the website), kept separate from the app.
@@ -57,7 +57,7 @@ writeFileSync(join(mobile, 'index.html'), phonePage);
 await build({
   entryPoints: { app: join(root, 'src/mobile/entry.js'), style: join(root, 'src/renderer/style.css') },
   outdir: mobile, bundle: true, format: 'iife', platform: 'browser', target: ['chrome120'], minify: true, legalComments: 'linked', logLevel: 'warning',
-  loader: { '.json': 'json', '.txt': 'text' }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.TAPDEX_VERSION': JSON.stringify(version), 'process.env.TAPDEX_CHANNEL': JSON.stringify(process.env.TAPDEX_CHANNEL || 'web') },
+  loader: { '.json': 'json', '.txt': 'text', '.md': 'text' }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.TAPDEX_VERSION': JSON.stringify(version), 'process.env.TAPDEX_CHANNEL': JSON.stringify(process.env.TAPDEX_CHANNEL || 'web') },
 });
 
 // The text reader's files for the phone. The language data is unpacked here: Android's build tools rename .gz files.

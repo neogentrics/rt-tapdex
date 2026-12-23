@@ -49,6 +49,14 @@ const phone = {
     });
   },
   addContact: (fields) => Contacts.add(fields),
+  // The text size in Preferences, on top of the phone's own font size.
+  textSize: (percent) => { document.documentElement.style.zoom = String(percent / 100); },
+  // A card or contact file opened with TapDex from another app.
+  async takeFile() {
+    const { data } = await Tap.takeFile();
+    return data ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : null;
+  },
+  onFile: (fn) => { Tap.addListener('file', fn); },
   readLines,
   syncFile: {
     pick: (create) => SyncFile.pick({ create }),
@@ -68,4 +76,9 @@ window.tapdex = bridge;
 bridge.start();
 
 // The back button closes what is open first, then leaves the app.
-App.addListener('backButton', () => { const open = document.querySelector('dialog[open]'); if (open) open.close(); else App.minimizeApp(); });
+App.addListener('backButton', () => {
+  const open = [...document.querySelectorAll('dialog[open]')].pop();
+  if (!open) return App.minimizeApp();
+  // Back is Escape on a phone: a form with something typed asks before it is thrown away.
+  if (open.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))) open.close();
+});

@@ -150,7 +150,7 @@ export function createDesigner(host, { getCard, setCard, getInfo, fail }) {
       } else if (it.type === 'line') {
         box.append(field('Colour', color(it.color, settle(it, (o, v) => { o.color = v; }))), field('Opacity', range(0, 1, 0.05, it.opacity, settle(it, (o, v) => { o.opacity = v; }))), field('Length', range(0.05, 1, 0.01, it.w, settle(it, (o, v) => { o.w = v; }))), field('Thickness', range(0.002, 0.03, 0.001, it.h, settle(it, (o, v) => { o.h = v; }))));
       } else {
-        box.append(el('p', { class: 'hint', text: 'This code opens your card. It is made from your details, so it updates when they change.' }), field('Code colour', color(it.color, settle(it, (o, v) => { o.color = v; }))), field('Paper colour', color(it.paper, settle(it, (o, v) => { o.paper = v; }))), field('Size', range(0.1, 0.6, 0.01, it.w, settle(it, (o, v) => { o.w = v; o.h = v * (FACE_W / FACE_H); }))));
+        box.append(el('p', { class: 'hint', text: 'This code is made from your details, so it updates when they change. Scanning it saves your contact.' }), field('Code colour', color(it.color, settle(it, (o, v) => { o.color = v; }))), field('Paper colour', color(it.paper, settle(it, (o, v) => { o.paper = v; }))), field('Size', range(0.1, 0.6, 0.01, it.w, settle(it, (o, v) => { o.w = v; o.h = v * (FACE_W / FACE_H); }))));
       }
       const row = el('div', { class: 'row' });
       const small = (label, fn) => { const b = el('button', { type: 'button', text: label }); b.addEventListener('click', fn); return b; };

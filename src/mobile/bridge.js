@@ -4,11 +4,12 @@
 const { cleanCard, newId, ID } = require('../shared/card');
 const { toVCard, vcardFileName } = require('../shared/vcard');
 const { packCard, unpackCard, LIMITS } = require('../shared/rtcard');
+const { readFile: readIncomingFile, isOpenable } = require('../shared/incoming');
 const { compareVersions } = require('../main/core/updater/version');
 const { createWallet } = require('../shared/walletstore');
 const { createPhoneSync } = require('./sync');
 
-const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, mainCardId: 16 };
+const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16 };
 const RELEASES_API = 'https://api.github.com/repos/neogentrics/rt-tapdex-releases/releases/latest';
 const RELEASES_PAGE = 'https://github.com/neogentrics/rt-tapdex-releases/releases';
 const SIX_HOURS = 6 * 60 * 60 * 1000;
@@ -81,7 +82,7 @@ async function findUpdate(fetchImpl, current) {
 
 /**
  * phone: { files: {read, write, rename, remove, list}, shareFile(name, {text} | {base64}, title, message), shareText(text, title),
- *          copy(text), open(url), pickFile() -> Uint8Array|null, addContact(fields), readLines(picture), cutout(rgba), syncFile: {pick, read, write}, tap: {status, start, stop, openSettings, takeLink, onLink}, fetch }
+ *          copy(text), open(url), textSize(percent), takeFile() -> Uint8Array|null, pickFile() -> Uint8Array|null, addContact(fields), readLines(picture), cutout(rgba), syncFile: {pick, read, write}, tap: {status, start, stop, openSettings, takeLink, onLink}, fetch }
  * options: { version, checkUpdates: false for the Play build (Google Play updates it) }
  */
 function createBridge(phone, { version, checkUpdates = true } = {}) {
@@ -123,9 +124,9 @@ function createBridge(phone, { version, checkUpdates = true } = {}) {
         const { card } = unpackCard(bytes);
         return inTurn(() => store.save({ ...cleanCard(card), id: '' }));      // an imported card is always a new card of yours
       }),
-      email: outside(async (link, name) => {
-        if (!isHttps(link)) throw new Error('That is not a card link.');
-        await share(() => phone.shareText(`Here is my contact card:\n\n${link}`, `${String(name || 'My').slice(0, 80)}${name ? '\u2019s' : ''} contact card`));
+      email: outside(async (what, name) => {
+        if (typeof what !== 'string' || !what || what.length > 20000) throw new Error('There is nothing to send.');
+        await share(() => phone.shareText(`Here is my contact card:\n\n${what}`, `${String(name || 'My').slice(0, 80)}${name ? '\u2019s' : ''} contact card`));
       }),
       copy: outside(async (text) => { if (typeof text !== 'string' || text.length > 20000) throw new Error('Too long to copy.'); await phone.copy(text); }),
     },
@@ -138,12 +139,7 @@ function createBridge(phone, { version, checkUpdates = true } = {}) {
         return {};
       }),
       contactFile: outside(async (id) => { const e = await wallet.get(id); return share(() => phone.shareFile(vcardFileName(e.person), { text: toVCard(e.person, { note: e.notes, photo: e.photo }) }, 'Send contact file')); }),
-      openCardFile: outside(async () => {
-        const bytes = await phone.pickFile();
-        if (!bytes) return null;
-        if (bytes.length > LIMITS.total) throw new Error('That file is too big to be a card.');
-        return cleanCard(unpackCard(bytes).card);
-      }),
+      openCardFile: outside(async () => { const bytes = await phone.pickFile(); return bytes ? readIncomingFile(bytes) : null; }),
     },
     read: { lines: outside((picture) => phone.readLines(picture)) },
     cutout: { mask: outside((rgba) => phone.cutout(rgba)) },
@@ -154,7 +150,9 @@ function createBridge(phone, { version, checkUpdates = true } = {}) {
       takeLink: outside(() => phone.tap.takeLink()), onLink: (fn) => phone.tap.onLink(fn),
     },
     sync: syncer && { status: outside(() => syncer.status()), now: outside(() => syncer.now()), setup: outside((o) => syncer.setup(o)), unlockWith: outside((w) => syncer.unlockWith(w)), off: outside(() => syncer.off()) },
-    openExternal: outside((url) => { if (!isHttps(url)) throw new Error('Only https links open.'); phone.open(url); }),
+    openExternal: outside((url) => { if (!isOpenable(url)) throw new Error('That link cannot be opened.'); phone.open(url); }),
+    textSize: (percent) => { if ([100, 115, 130, 150].includes(percent)) phone.textSize?.(percent); },
+    incoming: phone.takeFile && { take: outside(async () => { const bytes = await phone.takeFile(); return bytes ? readIncomingFile(bytes) : null; }), onFile: (fn) => phone.onFile(fn) },
     update: {
       status: outside(() => status), check: outside(check), install: outside(() => false), later: outside(() => {}),
       openPage: outside(() => phone.open(status.url || RELEASES_PAGE)),

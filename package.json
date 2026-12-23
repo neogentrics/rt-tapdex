@@ -1,19 +1,21 @@
 {
   "name": "rt-tapdex",
   "productName": "RT TapDex",
-  "version": "0.7.0-beta.1",
+  "version": "0.7.0-beta.2",
   "description": "Digital business cards: design and share your own, keep other people's in a wallet.",
+  "homepage": "https://recontowers.com",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "main": "src/main/main.js",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
     "electron-updater": "^6.8.11",
     "fflate": "^0.8.3",
+    "jsqr": "^1.4.0",
     "onnxruntime-web": "1.31.1",
     "qrcode-generator": "^2.0.4",
     "tesseract.js": "^7.0.0"
@@ -58,6 +60,7 @@
       "src/main/**",
       "src/shared/**",
       "src/theme/**",
+      "THIRD_PARTY_NOTICES.md",
       "dist/renderer/**",
       "assets/u2netp.onnx",
       "build/icon.png",
@@ -130,5 +133,12 @@
         "releaseType": "release"
       }
     ]
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "plist": "^5.0.1",
+    "minimatch@^9": "^11.0.8",
+    "minimatch@^10": "^11.0.8",
+    "semver@^7": "^7.8.6"
   }
 }

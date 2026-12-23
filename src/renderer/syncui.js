@@ -2,7 +2,7 @@
 const node = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; if (tag === 'button') n.type = 'button'; return n; };
 const value = async (promise) => { const r = await promise; if (!r.ok) throw new Error(r.error); return r.value; };
 
-export function setUpSync({ toast, fail, flush, reload }) {
+export function setUpSync({ toast, fail, flush, reload, forms }) {
   const sync = window.tapdex.sync;
   const box = document.getElementById('sync-box');
   if (!sync) { box.hidden = true; return; }
@@ -11,6 +11,7 @@ export function setUpSync({ toast, fail, flush, reload }) {
   const row = node('div', '', 'row');
   box.append(line, row);
   const dialog = node('dialog', '', 'sync'); document.body.append(dialog);
+  forms?.add(dialog, { dismiss: '.cancel' });     // closing with a passphrase typed asks first
   const button = (label, run, cls) => { const b = node('button', label, cls); b.addEventListener('click', () => Promise.resolve(run()).catch(fail)); return b; };
 
   async function draw() {
@@ -60,7 +61,7 @@ export function setUpSync({ toast, fail, flush, reload }) {
       await draw();
     };
     const buttons = node('div', '', 'row');
-    buttons.append(button('This is my first device: make the file', () => go('new'), 'big-btn'), button('Use the file from my other device', () => go('existing')), button('Cancel', () => dialog.close()));
+    buttons.append(button('This is my first device: make the file', () => go('new'), 'big-btn'), button('Use the file from my other device', () => go('existing')), button('Cancel', () => dialog.close(), 'cancel'));
     dialog.replaceChildren(node('h2', 'Set up sync'), node('p', where), l1, l2, node('p', 'Keep the passphrase somewhere safe. Without it the file cannot be opened, and nobody can reset it.', 'hint'), buttons);
     dialog.showModal();
   }
@@ -68,7 +69,7 @@ export function setUpSync({ toast, fail, flush, reload }) {
   function unlock() {
     const [l, p] = passField('Sync passphrase');
     const buttons = node('div', '', 'row');
-    buttons.append(button('Carry on', async () => { const word = p.value; dialog.close(); await value(sync.unlockWith(word)); await reload(); await draw(); }, 'big-btn'), button('Cancel', () => dialog.close()));
+    buttons.append(button('Carry on', async () => { const word = p.value; dialog.close(); await value(sync.unlockWith(word)); await reload(); await draw(); }, 'big-btn'), button('Cancel', () => dialog.close(), 'cancel'));
     dialog.replaceChildren(node('h2', 'Sync passphrase'), l, buttons);
     dialog.showModal();
   }

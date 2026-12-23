@@ -1,7 +1,7 @@
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard, safeStorage, powerMonitor } = require('electron');
 const { createStore } = require('./store');
 const { hardenWindow } = require('./security');
 const { buildMenu } = require('./menu');
@@ -13,13 +13,15 @@ const { nodeFiles } = require('./files');
 const { createReader } = require('./reader');
 const { createRemover } = require('./remover');
 const { createDeskSync } = require('./syncdesk');
+const { createCloseGuard } = require('./core/close-guard/close-guard');
+const { readFile: readIncomingFile, isOpenable } = require('../shared/incoming');
 
 const { refusePortable } = require('./core/system-check/system-check');
 // A portable copy on a computer the app doesn't support says so and closes; an installed copy was checked by its installer.
 if (refusePortable({ app, dialog, name: 'RT TapDex' })) return;
 if (process.env.TAPDEX_SOFTWARE_GL) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); }   // test machines with no graphics card
 const RELEASES = { owner: 'neogentrics', repo: 'rt-tapdex-releases' };   // where installed apps look for updates (open question 8)
-let store; let wallet; let win = null; const reader = createReader(); const remover = createRemover(); let updater = null; let ready = '';
+let store; let wallet; let guard = null; let win = null; const reader = createReader(); const remover = createRemover(); let updater = null; let ready = '';
 
 const isHttps = (u) => typeof u === 'string' && u.length <= 4000 && /^https:\/\/[^\s]+$/.test(u);
 const send = (channel, ...args) => { if (win && !win.isDestroyed()) win.webContents.send(channel, ...args); };
@@ -49,6 +51,15 @@ function startUpdater() {
   } catch (error) { updater = null; }
 }
 
+// A card or contact file opened with TapDex (double-clicked, or "Open with"): held until the window asks for it.
+let waitingFile = '';
+const fileIn = (args) => args.find((a) => /\.(rtcard|vcf)$/i.test(a) && fs.existsSync(a)) ?? '';
+function openedWith(file) { if (!file) return; waitingFile = file; send('file:incoming'); }
+function incomingFrom(file) {
+  if (fs.statSync(file).size > 30 * 1024 * 1024) throw new Error('That file is too big to be a card.');
+  return readIncomingFile(new Uint8Array(fs.readFileSync(file)));
+}
+
 function registerIpc() {
   const handle = (channel, fn) => ipcMain.handle(channel, async (_e, ...args) => { try { return { ok: true, value: await fn(...args) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } });
   handle('app:version', () => app.getVersion());
@@ -60,7 +71,7 @@ function registerIpc() {
   handle('cards:setMain', (id) => store.setMain(id));
   handle('settings:get', () => store.settings());
   handle('settings:set', (patch) => store.setSettings(patch));
-  handle('app:openExternal', (url) => { if (!isHttps(url)) throw new Error('Only https links open.'); return shell.openExternal(url); });
+  handle('app:openExternal', (url) => { if (!isOpenable(url)) throw new Error('That link cannot be opened.'); return shell.openExternal(url); });
   handle('share:saveContact', async (id, cardUrl) => {
     const c = needCard(id); const r = await dialog.showSaveDialog(win, { defaultPath: vcardFileName(c.person), filters: [{ name: 'Contact', extensions: ['vcf'] }] });
     if (r.canceled || !r.filePath) return { saved: false };
@@ -78,10 +89,10 @@ function registerIpc() {
     const { card } = unpackCard(new Uint8Array(fs.readFileSync(file)));
     return store.save({ ...cleanCard(card), id: '' });          // an imported card is always a new card of yours
   });
-  handle('share:email', (link, name) => {
-    if (!isHttps(link)) throw new Error('That is not a card link.');
+  handle('share:email', (what, name) => {
+    if (typeof what !== 'string' || !what || what.length > 20000) throw new Error('There is nothing to email.');
     const subject = encodeURIComponent(`${String(name || 'My').slice(0, 80)}${name ? '\u2019s' : ''} contact card`);
-    return shell.openExternal(`mailto:?subject=${subject}&body=${encodeURIComponent(`Here is my contact card:\n\n${link}`)}`);
+    return shell.openExternal(`mailto:?subject=${subject}&body=${encodeURIComponent(`Here is my contact card:\n\n${what}`)}`);
   });
   handle('share:copy', (text) => { if (typeof text !== 'string' || text.length > 20000) throw new Error('Too long to copy.'); clipboard.writeText(text); });
   handle('wallet:list', () => wallet.list());
@@ -104,11 +115,11 @@ function registerIpc() {
     return { message: problem ? 'No contacts app opened the file. Use Save contact file instead.' : 'Opened in your contacts app.' };
   });
   handle('wallet:openCardFile', async () => {
-    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'TapDex card', extensions: ['rtcard'] }] });
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Card or contact file', extensions: ['rtcard', 'vcf'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
-    if (fs.statSync(r.filePaths[0]).size > 30 * 1024 * 1024) throw new Error('That file is too big to be a card.');
-    return cleanCard(unpackCard(new Uint8Array(fs.readFileSync(r.filePaths[0]))).card);
+    return incomingFrom(r.filePaths[0]);
   });
+  handle('file:take', () => { const file = waitingFile; waitingFile = ''; return file ? incomingFrom(file) : null; });
   handle('read:lines', (picture) => reader.lines(picture));
   handle('cutout:mask', (rgba) => remover.mask(rgba));
   const sync = createDeskSync({ store, wallet, dataDir: store.dir, dialog, window: () => win, safeStorage });
@@ -130,16 +141,20 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   hardenWindow(win, { openExternal: (u) => shell.openExternal(u) });
+  guard.watch(win);                       // every way of closing waits until what was typed is saved
   win.on('closed', () => { win = null; });
   win.loadFile(path.join(__dirname, '..', '..', 'dist', 'renderer', 'index.html'));
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('second-instance', (_e, argv) => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } openedWith(fileIn(argv.slice(1))); });
+  app.on('open-file', (e, file) => { e.preventDefault(); openedWith(file); });     // macOS
+  waitingFile = fileIn(process.argv.slice(1));
   app.whenReady().then(() => {
     const dataDir = process.env.TAPDEX_DATA_DIR || app.getPath('userData');
     store = createStore(dataDir); wallet = createWallet(nodeFiles(dataDir));
+    guard = createCloseGuard({ app, ipcMain, powerMonitor, onCancel: () => updater?.cancelRestart?.() });
     registerIpc(); refreshMenu(); createWindow(); startUpdater();
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });

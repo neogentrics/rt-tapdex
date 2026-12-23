@@ -134,8 +134,9 @@ Goal: Know more about the company on a card, when you ask.
 
 ## v1.2 | Sync on your own network
 Status: planned
-Goal: Sync with no cloud account at all.
+Goal: Sync with no cloud account at all. Built on the shared recon-sync part.
 
+- [ ] Phone and desktop sync by themselves when connected by cable or Bluetooth
 - [ ] Phone and desktop find each other on the same Wi-Fi and swap cards
 - [ ] Shows a pairing code on both screens before anything moves
 
@@ -198,3 +199,5 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-22 0.7.0-beta.1: wallet, NFC tap, pictures and background remover, sync, profile page, help, privacy and licences built. Tested in window tests, on a virtual Android phone and on a clean Fedora machine; not on real phones or a real Mac by a person. Nothing published. "Link all" waits: TapDex does not yet speak App Link and the other apps do not yet list it.
 - 2026-12-23 Owner rule from the hub: closing a tab or the app auto-saves; never-saved work asks where. Added as a 1.0 item for the next build.
 - 2026-12-23 Owner ruling from the hub: Esc and Cancel ask before throwing away typed changes. Added as a 1.0 item for the next build.
+- 2026-12-23 Owner rulings from the hub: make the app usable on PC and Android alike before any sync work (the only difference allowed is NFC). Later sync (Wi-Fi, and automatic over Bluetooth or cable) comes from the shared recon-sync part, not TapDex's own code. Drive or Dropbox file sync stays.
+- 2026-12-23 0.7.0-beta.2: a second card can be made again, selected tab readable, Theme button, forms ask before losing typing, closing saves, QR codes carry the contact, wallet scans QR codes and opens contact files, call and email from a card, copy a card, help pages. In a pull request (neogentrics/rt-tapdex#10), not released. Tried on a build machine and a virtual Android phone only.

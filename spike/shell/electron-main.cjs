@@ -1,2 +1,0 @@
-const { app, BrowserWindow } = require("electron"); const path = require("path");
-app.whenReady().then(async () => { const w = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true } }); await w.loadFile(path.join(__dirname, "www/index.html")); await new Promise(r => setTimeout(r, 1500)); console.log("DESKTOP-SAW: " + (await w.webContents.executeJavaScript("document.getElementById(\"st\").textContent")).replace(/\n/g, " / ")); app.exit(0); });

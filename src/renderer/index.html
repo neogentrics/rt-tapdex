@@ -9,7 +9,7 @@
   </head>
   <body data-state="loading">
     <header id="top" class="toolbar">
-      <h1 id="app-name" translate="no">RT TapDex</h1>
+      <h1 id="app-name" class="visually-hidden" translate="no">RT TapDex</h1>
       <div class="seg" id="modes" role="group" aria-label="Which cards">
         <button type="button" id="mode-mine" class="active" aria-pressed="true">My cards</button>
         <button type="button" id="mode-wallet" aria-pressed="false">Wallet</button>
@@ -20,7 +20,7 @@
         <button type="button" class="tab" role="tab" id="tab-show" aria-controls="panel-show" aria-selected="false" tabindex="-1">Show</button>
         <button type="button" class="tab" role="tab" id="tab-share" aria-controls="panel-share" aria-selected="false" tabindex="-1">Share</button>
       </div>
-      <div class="tb-right"><button type="button" class="tb-btn" id="btn-prefs">Preferences</button></div>
+      <div class="tb-right"><button type="button" class="tb-btn" id="btn-theme" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Theme</span></button><button type="button" class="tb-btn" id="btn-prefs">Preferences</button></div>
     </header>
 
     <div class="layout">
@@ -36,13 +36,14 @@
       <main id="main">
         <section id="wallet" aria-label="Wallet" hidden></section>
         <section id="welcome" class="screen" hidden>
-          <h2>Make your first card</h2>
+          <h2 id="welcome-title">Make your first card</h2>
           <p class="lead">Pick a look. You can change everything afterwards.</p>
           <label class="field wide"><span>Your name</span><input id="welcome-name" type="text" maxlength="200" autocomplete="off" /></label>
           <div id="welcome-templates" class="templates"></div>
           <p class="hint">Already have a printed card?</p>
           <div class="row"><button type="button" id="btn-photo-file">Start from a picture of it…</button><button type="button" id="btn-photo-camera">Photograph it…</button></div>
-          <p class="hint">Cards stay on this computer. Nothing is sent anywhere unless you share a card.</p>
+          <p class="hint">Cards stay on this device. Nothing is sent anywhere unless you share a card or set up sync.</p>
+          <div class="row"><button type="button" id="welcome-cancel" hidden>Cancel</button></div>
         </section>
 
         <section id="panel-details" class="panel" role="tabpanel" aria-labelledby="tab-details">
@@ -50,7 +51,7 @@
             <label class="field wide"><span>Card name (only you see this)</span><input id="f-label" type="text" maxlength="60" autocomplete="off" /></label>
             <div id="fields" class="fields"></div>
             <fieldset class="group"><legend>Social links</legend><div id="social"></div><button type="button" id="social-add">Add a link</button></fieldset>
-            <div class="row"><button type="button" id="btn-main">Make this my main card</button><button type="button" id="btn-delete">Delete this card</button></div>
+            <div class="row"><button type="button" id="btn-main">Make this my main card</button><button type="button" id="btn-copy-card">Make a copy</button><button type="button" id="btn-delete">Delete this card</button></div>
           </div>
         </section>
 
@@ -83,16 +84,21 @@
     <div id="toast" role="status" aria-live="polite"></div>
     <dialog id="prefs" aria-labelledby="prefs-title">
       <h2 id="prefs-title">Preferences</h2>
-      <div id="picker"></div>
       <fieldset class="group"><legend>Motion</legend>
         <label class="field"><span>The floating card</span><select id="p-motion"><option value="full">Full 3D</option><option value="simple">Simple flip (for slow computers)</option></select></label></fieldset>
       <fieldset class="group" id="size-box"><legend>Text size</legend>
         <label class="field"><span>Size of everything on screen</span><select id="p-size"><option value="100">Normal</option><option value="115">Large</option><option value="130">Larger</option><option value="150">Largest</option></select></label></fieldset>
       <fieldset class="group"><legend>Card page address</legend>
-        <label class="field wide"><span>Links to your card open on this page</span><input id="p-page" type="text" maxlength="300" /></label></fieldset>
+        <label class="field wide"><span>Only if you host your own card page; leave empty otherwise</span><input id="p-page" type="text" maxlength="300" /></label></fieldset>
       <fieldset class="group" id="sync-box"><legend>Sync between your devices</legend></fieldset>
       <fieldset class="group"><legend>Help</legend><div class="row" id="help-links"></div></fieldset>
+      <fieldset class="group"><legend>About</legend><p id="about-version">RT TapDex</p><div class="row"><button type="button" id="btn-check">Check for updates</button></div><p class="hint" id="about-update" role="status"></p></fieldset>
       <div class="row"><button type="button" class="big-btn" id="p-close">Done</button></div>
+    </dialog>
+    <dialog id="themes" aria-labelledby="themes-title">
+      <h2 id="themes-title">Theme</h2>
+      <div id="picker"></div>
+      <div class="row"><button type="button" class="big-btn" id="t-close">Done</button></div>
     </dialog>
     <script src="app.js"></script>
   </body>

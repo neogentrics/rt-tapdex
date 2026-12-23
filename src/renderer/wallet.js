@@ -2,7 +2,8 @@
 import { findCorners, warp, outputSize } from '../shared/warp.js';
 import { readCard } from '../shared/readcard.js';
 import { matches, fromCard } from '../shared/contact.js';
-import { readLink } from '../shared/link.js';
+import jsQR from 'jsqr';
+import { readText, isOpenable } from '../shared/incoming.js';
 import { drawFace, loadPictures } from '../shared/draw.js';
 import { FIELDS, FIELD_LABELS, FACE_W, FACE_H } from '../shared/card.js';
 
@@ -35,12 +36,13 @@ function designCanvas(entry, side = 'front', scale = 1) {
   draw(); loadPictures(entry.design).then(draw); return c;
 }
 
-export function createWallet(host, { toast, fail }) {
-  const view = { list: [], query: '', group: '', tag: '', open: null, timer: 0 };
+export function createWallet(host, { toast, fail, forms, onChange = () => {} }) {
+  const view = { list: [], query: '', group: '', tag: '', open: null, timer: 0, edits: 0, saved: 0 };
   const dialog = el('dialog', { class: 'scan', 'aria-label': 'Add a card' });
   document.body.append(dialog);
   const close = () => { stopCamera(); dialog.close(); dialog.replaceChildren(); };
   dialog.addEventListener('close', () => stopCamera());
+  forms?.add(dialog, { dismiss: '.cancel', close: () => close() });
 
   // ---------- the gallery ----------
   const search = el('input', { type: 'search', placeholder: 'Search names, companies, tags, notes', 'aria-label': 'Search the wallet', oninput: () => { view.query = search.value; drawGrid(); } });
@@ -51,7 +53,8 @@ export function createWallet(host, { toast, fail }) {
   const adders = el('div', { class: 'row' },
     button('Add from a picture…', () => pickPicture().then((c) => c && adjust(c)).catch(fail), 'big-btn'),
     button(onPhone() ? 'Take a photo…' : 'Use the camera…', () => takePhoto().then((c) => c && adjust(c)).catch(fail)),
-    button('Add from a link or card file…', () => fromDigital()),
+    button('Scan a QR code…', () => scanCode().catch(fail)),
+    button('Add from a link or file…', () => fromDigital()),
     button('Type one in', () => openNew({ source: 'typed' })));
   const home = el('div', { class: 'wallet-home' }, adders, el('div', { class: 'wallet-filters' }, search, groupSel, tagSel), note, grid);
   const detail = el('div', { class: 'wallet-detail', hidden: true });
@@ -69,7 +72,7 @@ export function createWallet(host, { toast, fail }) {
   }
   function drawGrid() {
     const found = view.list.filter((e) => matches(e, view.query, { group: view.group, tag: view.tag }));
-    note.textContent = !view.list.length ? 'No cards yet. Add one from a picture, the camera, a link or a card file. They stay on this device.' : !found.length ? 'Nothing matches.' : `${found.length} of ${view.list.length}`;
+    note.textContent = !view.list.length ? 'No cards yet. Add one from a picture, the camera, a QR code, a link or a file, or type it in. They stay on this device.' : !found.length ? 'Nothing matches.' : `${found.length} of ${view.list.length}`;
     grid.replaceChildren(...found.map((e) => {
       const pic = e.thumb ? el('img', { src: e.thumb, alt: '' }) : e.design ? designCanvas(e, 'front', 0.3) : el('div', { class: 'no-pic', text: (e.person.name || '?').slice(0, 1).toUpperCase() });
       return el('li', {}, el('button', { type: 'button', class: 'tile', onclick: () => open(e.id).catch(fail) }, pic,
@@ -78,8 +81,8 @@ export function createWallet(host, { toast, fail }) {
   }
 
   // ---------- one card ----------
-  const save = async () => { clearTimeout(view.timer); view.timer = 0; const e = view.open; if (!e) return; const saved = await api(window.tapdex.wallet.save(e)); e.id = saved.id; e.added = saved.added; };
-  const later = () => { clearTimeout(view.timer); view.timer = setTimeout(() => save().catch(fail), 500); };
+  const save = async () => { clearTimeout(view.timer); view.timer = 0; const e = view.open; if (!e) return; const upTo = view.edits; const saved = await api(window.tapdex.wallet.save(e)); e.id = saved.id; e.added = saved.added; view.saved = upTo; onChange(); };
+  const later = () => { view.edits += 1; clearTimeout(view.timer); view.timer = setTimeout(() => save().catch(fail), 500); onChange(); };
   async function back() { if (view.timer) await save().catch(fail); view.open = null; detail.hidden = true; detail.replaceChildren(); home.hidden = false; await refresh(); }
   async function open(id) { show(await api(window.tapdex.wallet.get(id))); }
   async function openNew(entry, images = {}) {
@@ -110,6 +113,15 @@ export function createWallet(host, { toast, fail }) {
       return el('label', { class: 'field' }, el('span', { text: `${label} (separate with commas)` }), input);
     };
     const notes = el('textarea', { id: 'w-notes', maxlength: '4000', rows: '3', oninput: () => { entry.notes = notes.value; later(); } }); notes.value = entry.notes ?? '';
+    // Calling, writing and visiting, straight from the card. Drawn again when a detail is changed.
+    const reach = el('div', { class: 'row reach' });
+    function drawReach() {
+      const p = entry.person ?? {}; const number = String(p.phone ?? '').replace(/[^0-9+*]/g, '');
+      const web = (v) => (v ? (/^https:/i.test(v) ? v : `https://${v.replace(/^http:\/\//i, '')}`) : '');
+      const list = [['Call', number && `tel:${number}`], ['Text', onPhone() && number && `sms:${number}`], ['Email', p.email && `mailto:${p.email.trim()}`], ['Website', web(p.website)], ['Portfolio', web(p.portfolio)], ['Video', web(p.video)]];
+      reach.replaceChildren(...list.filter(([, url]) => url && isOpenable(url)).map(([label, url]) => button(label, () => api(window.tapdex.openExternal(url)).catch(fail))));
+    }
+    drawReach(); fields.addEventListener('input', drawReach);
     const links = (entry.person.social ?? []).map((s) => el('li', {}, `${s.kind}: `, el('a', { href: s.url, text: s.url, onclick: (ev) => { ev.preventDefault(); window.tapdex.openExternal(s.url); } })));
     detail.append(
       el('div', { class: 'row' }, button('‹ Back to the wallet', () => back().catch(fail))),
@@ -121,8 +133,8 @@ export function createWallet(host, { toast, fail }) {
           el('div', { class: 'row' },
             button('Save to contacts', async () => { try { await save(); const r = await api(window.tapdex.wallet.toContacts(entry.id)); if (r?.message) toast(r.message); } catch (e) { fail(e); } }, 'big-btn'),
             button(onPhone() ? 'Send contact file…' : 'Save contact file…', async () => { try { await save(); const r = await api(window.tapdex.wallet.contactFile(entry.id)); if (r?.saved) toast('Contact file saved.'); } catch (e) { fail(e); } }),
-            button('Delete', async () => { if (!confirm(`Delete ${entry.person.name || 'this card'} from the wallet? This cannot be undone.`)) return; try { clearTimeout(view.timer); view.timer = 0; view.open = null; await api(window.tapdex.wallet.remove(entry.id)); await back(); } catch (e) { fail(e); } })),
-          fields, links.length ? el('ul', { class: 'links' }, ...links) : null,
+            button('Delete', async () => { if (!confirm(`Delete ${entry.person.name || 'this card'} from the wallet? This cannot be undone.`)) return; try { clearTimeout(view.timer); view.timer = 0; view.open = null; view.saved = view.edits; onChange(); await api(window.tapdex.wallet.remove(entry.id)); await back(); } catch (e) { fail(e); } })),
+          reach, fields, links.length ? el('ul', { class: 'links' }, ...links) : null,
           list('Groups', 'groups'), list('Tags', 'tags'),
           el('label', { class: 'field' }, el('span', { text: 'Notes, such as where you met' }), notes))));
   }
@@ -229,7 +241,7 @@ export function createWallet(host, { toast, fail }) {
     const front = await straighten(photo, 'The front of the card');
     if (!front) return;
     let backSide = null;
-    const how = await ask('Is there a back to this card?', 'If there is, add it now so both sides stay together.', [['No, keep it as it is', 'no'], ['Yes, take a photo', 'camera'], ['Yes, choose a picture', 'file']]);
+    const how = await ask('Is there a back to this card?', 'If there is, add it now so both sides stay together.', [['No, keep it as it is', 'no'], ['Yes, take a photo', 'camera'], ['Yes, choose a picture', 'file'], ['Cancel', null]]);
     if (how === null) return;
     if (how !== 'no') { const second = await (how === 'camera' ? takePhoto() : pickPicture()); if (second) backSide = await straighten(second, 'The back of the card'); }
     dialog.replaceChildren(el('h2', { text: 'Reading the card…' }), el('p', { class: 'hint', text: 'This happens on your device.' })); dialog.showModal();
@@ -241,20 +253,44 @@ export function createWallet(host, { toast, fail }) {
     toast('Check what was read and fix anything that is wrong.');
   }
 
-  // ---------- adding a digital card ----------
+  // ---------- adding a digital card or contact ----------
+  const addFound = (found, source) => openNew(found.card ? fromCard(found.card, source) : { person: found.person, notes: found.notes ?? '', source });
+
   function fromDigital() {
     const input = el('input', { type: 'text', 'aria-label': 'Card link', placeholder: 'Paste a card link', maxlength: '12000' });
     const done = () => { dialog.removeEventListener('cancel', close); close(); };
     dialog.addEventListener('cancel', close);
     dialog.replaceChildren(el('h2', { text: 'Add a digital card' }), el('label', { class: 'field' }, el('span', { text: 'A link someone sent you' }), input),
       el('div', { class: 'row' },
-        button('Add from the link', async () => { try { const { card } = readLink(input.value.trim()); done(); await openNew(fromCard(card, 'link')); } catch (e) { fail(e); } }, 'big-btn'),
-        button('Open a card file…', async () => { done(); try { const card = await api(window.tapdex.wallet.openCardFile()); if (card) await openNew(fromCard(card, 'file')); } catch (e) { fail(e); } }),
-        button('Cancel', done)));
+        button('Add from the link', async () => { try { const found = readText(input.value); done(); await addFound(found, 'link'); } catch (e) { fail(e); } }, 'big-btn'),
+        button('Open a card or contact file…', async () => { done(); try { const found = await api(window.tapdex.wallet.openCardFile()); if (found) await addFound(found, 'file'); } catch (e) { fail(e); } }),
+        button('Cancel', done, 'cancel')));
     dialog.showModal();
   }
 
-  async function addCard(card, source) { if (view.timer) await save().catch(fail); await openNew(fromCard(card, source)); }
+  /** The text of the QR code in a picture, or ''. */
+  function codeIn(picture) {
+    for (const longest of [1600, 1000, 2400, 640]) {
+      const k = Math.min(1, longest / Math.max(picture.width, picture.height));
+      const c = canvasOf(Math.round(picture.width * k), Math.round(picture.height * k));
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(picture, 0, 0, c.width, c.height);
+      const found = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+      if (found?.data) return found.data;
+    }
+    return '';
+  }
+  async function scanCode() {
+    const how = await ask('Scan a QR code', 'Take a picture of the code, or choose a picture or screenshot that shows it.', [[onPhone() ? 'Take a photo' : 'Use the camera', 'camera'], ['Choose a picture', 'file'], ['Cancel', null]]);
+    if (!how) return;
+    const picture = await (how === 'camera' ? takePhoto() : pickPicture());
+    if (!picture) return;
+    const text = codeIn(picture);
+    if (!text) throw new Error('No QR code was found in that picture. Get the whole code in, straight on, and try again.');
+    await addFound(readText(text), 'scan');
+    toast('Added to your wallet.');
+  }
+
+  async function addArrived(found) { if (view.timer) await save().catch(fail); await addFound(found, found.card ? 'link' : 'file'); }
 
   /** A photo of your own card: straightened and read, for making an editable card from it. */
   async function scanOwn(camera) {
@@ -265,9 +301,11 @@ export function createWallet(host, { toast, fail }) {
     dialog.replaceChildren(el('h2', { text: 'Reading the card\u2026' }), el('p', { class: 'hint', text: 'This happens on your device.' })); dialog.showModal();
     let person = {};
     try { person = readCard(await api(window.tapdex.read.lines(jpeg(flat, 0.92)))); } catch (e) { fail(e); } finally { close(); }
-    const how = await ask('How should your new card look?', 'Use the photo as the front of the card, or start from one of the app\u2019s designs with the details filled in. Either way you can change everything afterwards.', [['Keep my design', 'photo'], ['Use an app design', 'template']]);
+    const how = await ask('How should your new card look?', 'Use the photo as the front of the card, or start from one of the app\u2019s designs with the details filled in. Either way you can change everything afterwards.', [['Keep my design', 'photo'], ['Use an app design', 'template'], ['Cancel', null]]);
     return how ? { flat, person, how } : null;
   }
 
-  return { scanOwn, addCard, refresh, show: back, flush: () => (view.timer ? save().catch(fail) : Promise.resolve()), addPicture: (blob) => loadPicture(blob).then(adjust) };
+  return { scanOwn, addArrived, refresh, show: back, pending: () => view.edits !== view.saved,
+    /** Saves what was typed. False when it could not be. */
+    flush: async () => { if (!view.timer && view.edits === view.saved) return true; try { await save(); return true; } catch (e) { fail(e); return false; } }, addPicture: (blob) => loadPicture(blob).then(adjust) };
 }
