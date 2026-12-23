@@ -1,7 +1,7 @@
 {
   "name": "rt-tapdex",
   "productName": "RT TapDex",
-  "version": "0.3.0-alpha.1",
+  "version": "0.5.0-alpha.1",
   "description": "Digital business cards: design and share your own, keep other people's in a wallet.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
