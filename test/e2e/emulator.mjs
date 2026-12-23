@@ -33,6 +33,7 @@ const type = (sel, v) => js(`{const i=document.querySelector(${JSON.stringify(se
 async function shot(name) { await wait(700); const s = await Promise.race([send('Page.captureScreenshot', { format: 'jpeg', quality: 70 }), wait(8000)]); if (s?.result?.data) writeFileSync(join(shots, `${name}.jpg`), Buffer.from(s.result.data, 'base64')); else console.log(`   (no picture for ${name})`); }
 const front = () => adb('shell', 'dumpsys', 'activity', 'activities').match(/(?:topResumedActivity|mResumedActivity)[=:].*? u0 ([^\s}]+)/)?.[1] ?? '';
 
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1');     // the test phone's Bluetooth crashes when offered a file; its crash box would eat the Back key
 adb('shell', 'pm', 'clear', ID);
 await open();
 await until(`document.body.dataset.state === 'ready'`, 'the app starting'); assert.equal(await js('window.tapdex.platform'), 'android'); await shot('e1-welcome'); console.log('ok 1 the app starts');
@@ -43,8 +44,14 @@ adb('shell', 'am', 'force-stop', ID); await open(); await until(`!!document.quer
 assert.equal(await js(`document.querySelector('#f-phone').value`), '+1 555 0142'); console.log('ok 4 the card is still there after the app is killed and reopened');
 await click('#tab-share'); await until(`!!document.querySelector('#qr svg')`, 'the QR code'); await shot('e5-share'); console.log('ok 5 the share tab has a QR code');
 for (const [button, what] of [['#s-vcard', 'contact file'], ['#s-export', 'card file'], ['#s-email', 'link']]) {
-  await click(button); await wait(3500); const top = front(); assert.ok(!top.startsWith(ID), `no share sheet for the ${what}: ${top}`); console.log(`ok share sheet opens for the ${what} (${top})`);
-  adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(2500); assert.ok(front().startsWith(ID), 'did not come back to the app');
+  // The system's log says whether the share screen was asked for. (On the cut-down test phone the only place to send a file is
+  // Bluetooth, which crashes there, so the screen can close again at once.)
+  adb('logcat', '-c'); await click(button); let asked = false;
+  for (let i = 0; i < 30 && !asked; i++) { await wait(1000); asked = /START u0 \{act=android\.intent\.action\.CHOOSER/.test(adb('logcat', '-d', '-s', 'ActivityTaskManager:I')); }
+  if (!asked) assert.fail(`no share screen for the ${what}; the app says "${await js(`document.querySelector('#toast').textContent`)}"`);
+  await wait(2000); console.log(`ok share screen opens for the ${what}`);
+  if (!front().startsWith(ID)) { adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(2500); }
+  assert.ok(front().startsWith(ID), 'did not come back to the app');
 }
 await click('#s-copy'); await until(`document.querySelector('#toast').textContent === 'Card link copied.'`, 'the copy message'); console.log('ok the card link is copied');
 await click('#btn-prefs'); await until(`document.querySelector('#prefs').open`, 'preferences'); await shot('e6-prefs'); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500);
@@ -81,9 +88,10 @@ await js(`document.querySelectorAll('dialog[open]').forEach((d) => d.close())`);
 await click('#mode-mine'); await click('#btn-prefs'); await until(`!!document.querySelector('#sync-box button')`, 'the sync button');
 await js(`document.querySelector('#sync-box button').click()`); await js(`[...document.querySelectorAll('dialog.sync input')].forEach((i) => { i.value = 'correct horse battery'; })`);
 await js(`document.querySelector('dialog.sync button.big-btn').click()`); await wait(2500);
-if (front().startsWith(ID)) console.log('-- this phone image has no file screen, so sync was not tried here');
+const toast = await js(`document.querySelector('#toast').textContent`);
+if (/no file screen/.test(toast)) { assert.ok(front().startsWith(ID)); console.log('ok a phone with no file screen gets a message and the app stays (sync itself NOT tried here)'); }
 else {
-  assert.ok(await tapText(/^save$/i), 'no Save button on the file screen');
+  assert.ok(await tapText(/^save$/i), `no Save button on the file screen (${front()}; the app says "${toast}")`);
   await until(`/Last synced/.test(document.querySelector('#sync-box').innerText)`, 'the first sync'); console.log('ok sync makes its file on the place chosen on Android\'s file screen');
   adb('shell', 'am', 'force-stop', ID); ws.close(); await open(); await until(`document.body.dataset.state === 'ready'`, 'the app again');
   const again = await js(`window.tapdex.sync.now().then((r) => r.ok ? 'synced' : r.error)`); assert.equal(again, 'synced'); console.log('ok after a restart the app can still open the sync file');

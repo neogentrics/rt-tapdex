@@ -9,9 +9,9 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 // One version number for every build: package.json's. 0.2.0-alpha.1 is versionCode 20001; the finished 0.2.0 is 20099.
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
-def parts = (appVersion =~ /^(\d+)\.(\d+)\.(\d+)(?:-[a-z]+\.(\d+))?$/)
+def parts = (appVersion =~ /^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?$/)
 if (!parts.matches()) throw new GradleException("package.json has a version Android can't number: ${appVersion}")
-def appVersionCode = parts.group(1).toInteger() * 1000000 + parts.group(2).toInteger() * 10000 + parts.group(3).toInteger() * 100 + (parts.group(4) ? parts.group(4).toInteger() : 99)
+def appVersionCode = parts.group(1).toInteger() * 1000000 + parts.group(2).toInteger() * 10000 + parts.group(3).toInteger() * 100 + (parts.group(4) ? [alpha: 0, beta: 30, rc: 60][parts.group(4)] + parts.group(5).toInteger() : 99)
 
 android {
     namespace = "com.recontowers.tapdex"

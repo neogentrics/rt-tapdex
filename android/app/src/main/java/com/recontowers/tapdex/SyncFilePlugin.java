@@ -1,6 +1,7 @@
 package com.recontowers.tapdex;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
@@ -24,6 +25,7 @@ import java.io.OutputStream;
  */
 @CapacitorPlugin(name = "SyncFile")
 public class SyncFilePlugin extends Plugin {
+    private static final String NO_SCREEN = "This phone has no file screen, so sync cannot be set up on it.";
     private static final int LIMIT = 200 * 1024 * 1024;
     private static final int BOTH = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
 
@@ -34,7 +36,9 @@ public class SyncFilePlugin extends Plugin {
         intent.setType(create ? "application/octet-stream" : "*/*");
         if (create) intent.putExtra(Intent.EXTRA_TITLE, "TapDex.tapdexsync");
         intent.addFlags(BOTH | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(call, intent, "picked");
+        // A phone with no file screen must get a message, not a closed app.
+        try { startActivityForResult(call, intent, "picked"); }
+        catch (ActivityNotFoundException e) { call.reject(NO_SCREEN); }
     }
 
     @ActivityCallback private void picked(PluginCall call, ActivityResult result) {
