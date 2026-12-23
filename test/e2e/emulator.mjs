@@ -45,5 +45,17 @@ for (const [button, what] of [['#s-vcard', 'contact file'], ['#s-export', 'card 
 await click('#s-copy'); await until(`document.querySelector('#toast').textContent === 'Card link copied.'`, 'the copy message'); console.log('ok the card link is copied');
 await click('#btn-prefs'); await until(`document.querySelector('#prefs').open`, 'preferences'); await shot('e6-prefs'); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500);
 assert.equal(await js(`document.querySelector('#prefs').open`), false); assert.ok(front().startsWith(ID)); console.log('ok Back closes Preferences and stays in the app');
+// The wallet: the phone's own web view reads a card picture, and "save to contacts" goes through the app's native part.
+const PIC = `(() => { const c = document.createElement('canvas'); c.width = 1000; c.height = 570; const g = c.getContext('2d'); g.fillStyle = '#f5f2ea'; g.fillRect(0, 0, 1000, 570); g.fillStyle = '#222'; g.font = 'bold 66px sans-serif'; g.fillText('Maria Gonzalez', 60, 130); g.font = '40px sans-serif'; g.fillText('Lumen Print Studio', 60, 210); g.fillText('+1 555 010 4477', 60, 390); g.fillText('maria@lumenprint.com', 60, 460); return c.toDataURL('image/jpeg', 0.92); })()`;
+const started = Date.now();
+const lines = await js(`window.tapdex.read.lines(${PIC}).then((r) => r.ok ? r.value.map((l) => l.text).join(' / ') : 'ERROR ' + r.error)`);
+assert.match(lines, /Maria Gonzalez/); assert.match(lines, /maria@/); console.log(`ok the phone reads a card picture by itself (${Date.now() - started} ms): ${lines}`);
+await click('#mode-wallet'); await until(`!!document.querySelector('.wallet-home')`, 'the wallet'); await shot('e7-wallet');
+const id = await js(`window.tapdex.wallet.save({ person: { name: 'Maria Gonzalez', company: 'Lumen', phone: '+1 555 010 4477' }, notes: 'from the test' }, { front: ${PIC} }).then((r) => r.value.id)`);
+assert.equal(await js(`window.tapdex.wallet.get('${id}').then((r) => r.value.front.startsWith('data:image/jpeg'))`), true); console.log('ok a wallet card with its picture is kept by the phone');
+const added = await js(`window.tapdex.wallet.toContacts('${id}').then((r) => r.ok ? 'opened' : r.error)`);
+await wait(3000);
+if (added === 'opened') { const top = front(); assert.ok(!top.startsWith(ID), `no contact screen: ${top}`); console.log(`ok the new-contact screen opens (${top})`); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500); }
+else { assert.equal(added, 'No contacts app on this phone.'); console.log('ok the native part answers (this cut-down phone image has no contacts app)'); }
 console.log(`window errors: ${errors.length ? errors.join(' | ') : 'none'}`);
 ws.close(); process.exit(0);
