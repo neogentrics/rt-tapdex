@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('tapdex', {
   cards: { list: call('cards:list'), get: call('cards:get'), save: call('cards:save'), remove: call('cards:remove'), setMain: call('cards:setMain') },
   settings: { get: call('settings:get'), set: call('settings:set') },
   share: { saveContact: call('share:saveContact'), exportCard: call('share:exportCard'), importCard: call('share:importCard'), email: call('share:email'), copy: call('share:copy') },
+  wallet: { list: call('wallet:list'), get: call('wallet:get'), save: call('wallet:save'), remove: call('wallet:remove'), contactFile: call('wallet:contactFile'), toContacts: call('wallet:toContacts'), openCardFile: call('wallet:openCardFile') },
+  read: { lines: call('read:lines') },
   openExternal: call('app:openExternal'),
   update: { status: call('update:status'), install: call('update:install'), openPage: call('update:openPage'), check: call('update:check'), later: call('update:later'), onStatus: listen('update:status') },
   onMenu: listen('menu'),

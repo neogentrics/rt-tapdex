@@ -8,10 +8,13 @@ const { buildMenu } = require('./menu');
 const { cleanCard, ID } = require('../shared/card');
 const { toVCard, vcardFileName } = require('../shared/vcard');
 const { packCard, unpackCard } = require('../shared/rtcard');
+const { createWallet } = require('../shared/walletstore');
+const { nodeFiles } = require('./files');
+const { createReader } = require('./reader');
 
 if (process.env.TAPDEX_SOFTWARE_GL) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); }   // test machines with no graphics card
 const RELEASES = { owner: 'neogentrics', repo: 'rt-tapdex-releases' };   // where installed apps look for updates (open question 8)
-let store; let win = null; let updater = null; let ready = '';
+let store; let wallet; let win = null; const reader = createReader(); let updater = null; let ready = '';
 
 const isHttps = (u) => typeof u === 'string' && u.length <= 4000 && /^https:\/\/[^\s]+$/.test(u);
 const send = (channel, ...args) => { if (win && !win.isDestroyed()) win.webContents.send(channel, ...args); };
@@ -75,6 +78,32 @@ function registerIpc() {
     return shell.openExternal(`mailto:?subject=${subject}&body=${encodeURIComponent(`Here is my contact card:\n\n${link}`)}`);
   });
   handle('share:copy', (text) => { if (typeof text !== 'string' || text.length > 20000) throw new Error('Too long to copy.'); clipboard.writeText(text); });
+  handle('wallet:list', () => wallet.list());
+  handle('wallet:get', (id) => wallet.get(id));
+  handle('wallet:save', (entry, images) => wallet.save(entry, images ?? {}));
+  handle('wallet:remove', (id) => wallet.remove(id));
+  handle('wallet:contactFile', async (id) => {
+    const e = await wallet.get(id);
+    const r = await dialog.showSaveDialog(win, { defaultPath: vcardFileName(e.person), filters: [{ name: 'Contact', extensions: ['vcf'] }] });
+    if (r.canceled || !r.filePath) return { saved: false };
+    fs.writeFileSync(r.filePath, toVCard(e.person, { note: e.notes, photo: e.photo }), 'utf8'); return { saved: true };
+  });
+  // "Save to contacts" on a computer: hand the contact file to whatever opens contacts (Contacts on a Mac, the same on others).
+  handle('wallet:toContacts', async (id) => {
+    const e = await wallet.get(id);
+    const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'tapdex-contact-'));
+    const file = path.join(dir, vcardFileName(e.person));
+    fs.writeFileSync(file, toVCard(e.person, { note: e.notes, photo: e.photo }), 'utf8');
+    const problem = await shell.openPath(file);
+    return { message: problem ? 'No contacts app opened the file. Use Save contact file instead.' : 'Opened in your contacts app.' };
+  });
+  handle('wallet:openCardFile', async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'TapDex card', extensions: ['rtcard'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    if (fs.statSync(r.filePaths[0]).size > 30 * 1024 * 1024) throw new Error('That file is too big to be a card.');
+    return cleanCard(unpackCard(new Uint8Array(fs.readFileSync(r.filePaths[0]))).card);
+  });
+  handle('read:lines', (picture) => reader.lines(picture));
   handle('update:status', () => updater?.status ?? { state: 'idle' });
   handle('update:install', () => updater?.installNow() ?? false);
   handle('update:openPage', () => shell.openExternal(updater?.status?.url || updater?.releasesUrl || `https://github.com/${RELEASES.owner}/${RELEASES.repo}/releases`));
@@ -96,7 +125,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
-    store = createStore(process.env.TAPDEX_DATA_DIR || app.getPath('userData'));
+    const dataDir = process.env.TAPDEX_DATA_DIR || app.getPath('userData');
+    store = createStore(dataDir); wallet = createWallet(nodeFiles(dataDir));
     registerIpc(); refreshMenu(); createWindow(); startUpdater();
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });

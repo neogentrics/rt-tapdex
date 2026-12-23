@@ -17,7 +17,7 @@ function fold(line) {
 }
 
 /** person: the card's person object. Returns the .vcf text. */
-function toVCard(person, { cardUrl = '' } = {}) {
+function toVCard(person, { cardUrl = '', note = '', photo = '' } = {}) {
   const p = person ?? {};
   const name = String(p.name ?? '').trim();
   const bits = name.split(/\s+/).filter(Boolean);
@@ -33,6 +33,9 @@ function toVCard(person, { cardUrl = '' } = {}) {
   if (p.location) lines.push(`ADR;TYPE=WORK:;;${esc(p.location)};;;;`);
   for (const s of p.social ?? []) lines.push(`X-SOCIALPROFILE;TYPE=${esc(String(s.kind).toLowerCase())}:${esc(s.url)}`);
   if (cardUrl) lines.push(`URL;TYPE=card:${esc(cardUrl)}`);
+  if (note) lines.push(`NOTE:${esc(note)}`);
+  const picture = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/]+=*)$/.exec(photo);
+  if (picture) lines.push(`PHOTO;ENCODING=b;TYPE=${picture[1].toUpperCase()}:${picture[2]}`);
   lines.push('END:VCARD');
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }

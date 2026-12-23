@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RT TapDex</title>
     <link rel="stylesheet" href="style.css" />
@@ -10,6 +10,10 @@
   <body data-state="loading">
     <header id="top" class="toolbar">
       <h1 id="app-name" translate="no">RT TapDex</h1>
+      <div class="seg" id="modes" role="group" aria-label="Which cards">
+        <button type="button" id="mode-mine" class="active" aria-pressed="true">My cards</button>
+        <button type="button" id="mode-wallet" aria-pressed="false">Wallet</button>
+      </div>
       <div id="tabs" class="tabstrip" role="tablist" aria-label="Card sections">
         <button type="button" class="tab active" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="true">Details</button>
         <button type="button" class="tab" role="tab" id="tab-design" aria-controls="panel-design" aria-selected="false" tabindex="-1">Design</button>
@@ -30,6 +34,7 @@
       </aside>
 
       <main id="main">
+        <section id="wallet" aria-label="Wallet" hidden></section>
         <section id="welcome" class="screen" hidden>
           <h2>Make your first card</h2>
           <p class="lead">Pick a look. You can change everything afterwards.</p>

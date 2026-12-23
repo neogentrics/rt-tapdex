@@ -7,11 +7,15 @@
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "main": "src/main/main.js",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "electron-updater": "^6.8.11",
     "fflate": "^0.8.3",
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
@@ -44,18 +48,77 @@
     "appId": "com.recontowers.tapdex",
     "productName": "RT TapDex",
     "npmRebuild": false,
-    "directories": { "output": "release", "buildResources": "build" },
-    "files": ["src/main/**", "src/shared/**", "src/theme/**", "dist/renderer/**", "build/icon.png", "package.json", "LICENSE"],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/main/**",
+      "src/shared/**",
+      "src/theme/**",
+      "dist/renderer/**",
+      "build/icon.png",
+      "package.json",
+      "LICENSE"
+    ],
     "copyright": "Copyright © 2026 Recon Towers. All rights reserved.",
-    "fileAssociations": [{ "ext": "rtcard", "name": "RT TapDex card", "description": "A business card made in RT TapDex", "role": "Viewer" }],
-    "win": { "target": ["nsis", "portable"] },
-    "nsis": { "artifactName": "RT-TapDex-Setup-${version}.${ext}" },
-    "portable": { "artifactName": "RT-TapDex-Portable-${version}.${ext}" },
-    "mac": { "category": "public.app-category.business", "target": ["dmg"] },
-    "dmg": { "artifactName": "RT-TapDex-${version}-mac-${arch}.${ext}" },
-    "rpm": { "fpm": ["--rpm-rpmbuild-define", "_build_id_links none"] },
-    "toolsets": { "appimage": "1.0.3" },
-    "linux": { "target": ["AppImage", "deb", "rpm"], "category": "Office", "maintainer": "Recon Towers Dev Department <author@neogentrics.com>" },
-    "publish": [{ "provider": "github", "owner": "neogentrics", "repo": "rt-tapdex-releases", "releaseType": "release" }]
+    "fileAssociations": [
+      {
+        "ext": "rtcard",
+        "name": "RT TapDex card",
+        "description": "A business card made in RT TapDex",
+        "role": "Viewer"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "artifactName": "RT-TapDex-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "RT-TapDex-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "category": "public.app-category.business",
+      "target": [
+        "dmg"
+      ],
+      "extendInfo": {
+        "NSCameraUsageDescription": "RT TapDex uses the camera only when you photograph a business card. The picture stays on this computer."
+      }
+    },
+    "dmg": {
+      "artifactName": "RT-TapDex-${version}-mac-${arch}.${ext}"
+    },
+    "rpm": {
+      "fpm": [
+        "--rpm-rpmbuild-define",
+        "_build_id_links none"
+      ]
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "category": "Office",
+      "maintainer": "Recon Towers Dev Department <author@neogentrics.com>"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "neogentrics",
+        "repo": "rt-tapdex-releases",
+        "releaseType": "release"
+      }
+    ]
   }
 }

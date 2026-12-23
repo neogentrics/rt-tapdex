@@ -1,0 +1,254 @@
+// The wallet: other people's cards. Photograph or open one, straighten it, read it, keep it, find it again.
+import { findCorners, warp, outputSize } from '../shared/warp.js';
+import { readCard } from '../shared/readcard.js';
+import { matches, fromCard } from '../shared/contact.js';
+import { readLink } from '../shared/link.js';
+import { drawFace } from '../shared/draw.js';
+import { FIELDS, FIELD_LABELS, FACE_W, FACE_H } from '../shared/card.js';
+
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...kids.filter((x) => x !== null && x !== undefined && x !== false)); return n;
+};
+const api = async (promise) => { const r = await promise; if (!r.ok) throw new Error(r.error); return r.value; };
+const button = (text, onclick, cls = '') => el('button', { type: 'button', class: cls, text, onclick });
+const onPhone = () => window.tapdex.platform === 'android';
+
+const canvasOf = (w, h) => el('canvas', { width: w, height: h });
+/** A picture file as a canvas no bigger than `max` on its long side, turned the right way up. Redrawing it drops the hidden details. */
+async function loadPicture(source, max = 2000) {
+  const bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' }).catch(() => { throw new Error('That file is not a picture that can be opened.'); });
+  const k = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const c = canvasOf(Math.round(bitmap.width * k), Math.round(bitmap.height * k));
+  c.getContext('2d').drawImage(bitmap, 0, 0, c.width, c.height); bitmap.close();
+  return c;
+}
+const jpeg = (canvas, quality = 0.88) => canvas.toDataURL('image/jpeg', quality);
+function thumbOf(canvas) { const k = 300 / canvas.width; const c = canvasOf(300, Math.max(1, Math.round(canvas.height * k))); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return jpeg(c, 0.75); }
+function designCanvas(entry, side = 'front', scale = 1) { const c = canvasOf(FACE_W * scale, FACE_H * scale); const g = c.getContext('2d'); g.scale(scale, scale); drawFace(g, entry.design[side], FACE_W, FACE_H, { person: entry.person, qrText: '' }); return c; }
+
+export function createWallet(host, { toast, fail }) {
+  const view = { list: [], query: '', group: '', tag: '', open: null, timer: 0 };
+  const dialog = el('dialog', { class: 'scan', 'aria-label': 'Add a card' });
+  document.body.append(dialog);
+  const close = () => { stopCamera(); dialog.close(); dialog.replaceChildren(); };
+  dialog.addEventListener('close', () => stopCamera());
+
+  // ---------- the gallery ----------
+  const search = el('input', { type: 'search', placeholder: 'Search names, companies, tags, notes', 'aria-label': 'Search the wallet', oninput: () => { view.query = search.value; drawGrid(); } });
+  const groupSel = el('select', { 'aria-label': 'Group', onchange: () => { view.group = groupSel.value; drawGrid(); } });
+  const tagSel = el('select', { 'aria-label': 'Tag', onchange: () => { view.tag = tagSel.value; drawGrid(); } });
+  const grid = el('ul', { class: 'gallery' });
+  const note = el('p', { class: 'hint' });
+  const adders = el('div', { class: 'row' },
+    button('Add from a picture…', () => pickPicture().then((c) => c && adjust(c)).catch(fail), 'big-btn'),
+    button(onPhone() ? 'Take a photo…' : 'Use the camera…', () => takePhoto().then((c) => c && adjust(c)).catch(fail)),
+    button('Add from a link or card file…', () => fromDigital()),
+    button('Type one in', () => openNew({ source: 'typed' })));
+  const home = el('div', { class: 'wallet-home' }, adders, el('div', { class: 'wallet-filters' }, search, groupSel, tagSel), note, grid);
+  const detail = el('div', { class: 'wallet-detail', hidden: true });
+  host.append(home, detail);
+
+  async function refresh() {
+    view.list = await api(window.tapdex.wallet.list());
+    for (const [sel, all, key, label] of [[groupSel, 'All groups', 'groups', 'group'], [tagSel, 'All tags', 'tags', 'tag']]) {
+      const values = [...new Set(view.list.flatMap((e) => e[key]))].sort((a, b) => a.localeCompare(b));
+      if (!values.includes(view[label])) view[label] = '';
+      sel.replaceChildren(el('option', { value: '', text: all }), ...values.map((v) => el('option', { value: v, text: v })));
+      sel.value = view[label]; sel.hidden = !values.length;
+    }
+    drawGrid();
+  }
+  function drawGrid() {
+    const found = view.list.filter((e) => matches(e, view.query, { group: view.group, tag: view.tag }));
+    note.textContent = !view.list.length ? 'No cards yet. Add one from a picture, the camera, a link or a card file. They stay on this device.' : !found.length ? 'Nothing matches.' : `${found.length} of ${view.list.length}`;
+    grid.replaceChildren(...found.map((e) => {
+      const pic = e.thumb ? el('img', { src: e.thumb, alt: '' }) : e.design ? designCanvas(e, 'front', 0.3) : el('div', { class: 'no-pic', text: (e.person.name || '?').slice(0, 1).toUpperCase() });
+      return el('li', {}, el('button', { type: 'button', class: 'tile', onclick: () => open(e.id).catch(fail) }, pic,
+        el('span', { class: 'name', text: e.person.name || 'No name' }), el('span', { class: 'sub', text: e.person.company || e.person.title || '' })));
+    }));
+  }
+
+  // ---------- one card ----------
+  const save = async () => { clearTimeout(view.timer); view.timer = 0; const e = view.open; if (!e) return; const saved = await api(window.tapdex.wallet.save(e)); e.id = saved.id; e.added = saved.added; };
+  const later = () => { clearTimeout(view.timer); view.timer = setTimeout(() => save().catch(fail), 500); };
+  async function back() { if (view.timer) await save().catch(fail); view.open = null; detail.hidden = true; detail.replaceChildren(); home.hidden = false; await refresh(); }
+  async function open(id) { show(await api(window.tapdex.wallet.get(id))); }
+  async function openNew(entry, images = {}) {
+    const blank = { person: {}, notes: '', tags: [], groups: [], design: null, thumb: '', ...entry };
+    const saved = await api(window.tapdex.wallet.save(blank, images));
+    await open(saved.id);
+  }
+
+  function show(entry) {
+    view.open = entry; home.hidden = true; detail.hidden = false; detail.replaceChildren();
+    let side = 'front';
+    const face = el('div', { class: 'face' });
+    const flipBtn = button('Show the back', () => { side = side === 'front' ? 'back' : 'front'; drawFaceView(); });
+    const hasBack = !!entry.back || !!entry.design;
+    function drawFaceView() {
+      face.replaceChildren(entry[side] ? el('img', { src: entry[side], alt: `The ${side} of the card` }) : entry.design ? designCanvas(entry, side) : el('div', { class: 'no-pic', text: 'No picture' }));
+      flipBtn.textContent = side === 'front' ? 'Show the back' : 'Show the front'; flipBtn.hidden = !hasBack;
+    }
+    drawFaceView();
+    const fields = el('div', { class: 'fields' }, ...FIELDS.map((key) => {
+      const input = el('input', { type: 'text', id: `w-${key}`, maxlength: '200', autocomplete: 'off', oninput: () => { entry.person = { ...entry.person, [key]: input.value }; later(); } });
+      input.value = entry.person?.[key] ?? '';
+      return el('label', { class: 'field' }, el('span', { text: FIELD_LABELS[key] }), input);
+    }));
+    const list = (label, key) => {
+      const input = el('input', { type: 'text', id: `w-${key}`, maxlength: '400', autocomplete: 'off', oninput: () => { entry[key] = input.value.split(',').map((s) => s.trim()).filter(Boolean); later(); } });
+      input.value = (entry[key] ?? []).join(', ');
+      return el('label', { class: 'field' }, el('span', { text: `${label} (separate with commas)` }), input);
+    };
+    const notes = el('textarea', { id: 'w-notes', maxlength: '4000', rows: '3', oninput: () => { entry.notes = notes.value; later(); } }); notes.value = entry.notes ?? '';
+    const links = (entry.person.social ?? []).map((s) => el('li', {}, `${s.kind}: `, el('a', { href: s.url, text: s.url, onclick: (ev) => { ev.preventDefault(); window.tapdex.openExternal(s.url); } })));
+    detail.append(
+      el('div', { class: 'row' }, button('‹ Back to the wallet', () => back().catch(fail))),
+      el('div', { class: 'detail-cols' },
+        el('div', { class: 'detail-picture' }, face, el('div', { class: 'row' }, flipBtn,
+          entry.front ? button('Pick the photo or logo…', () => pickPhoto(entry).catch(fail)) : null),
+          entry.photo ? el('div', { class: 'row' }, el('img', { class: 'contact-photo', src: entry.photo, alt: 'Photo or logo for the contact' }), button('Remove', () => { entry.photo = ''; save().then(() => show(entry)).catch(fail); })) : null),
+        el('div', { class: 'form' },
+          el('div', { class: 'row' },
+            button('Save to contacts', async () => { try { await save(); const r = await api(window.tapdex.wallet.toContacts(entry.id)); if (r?.message) toast(r.message); } catch (e) { fail(e); } }, 'big-btn'),
+            button(onPhone() ? 'Send contact file…' : 'Save contact file…', async () => { try { await save(); const r = await api(window.tapdex.wallet.contactFile(entry.id)); if (r?.saved) toast('Contact file saved.'); } catch (e) { fail(e); } }),
+            button('Delete', async () => { if (!confirm(`Delete ${entry.person.name || 'this card'} from the wallet? This cannot be undone.`)) return; try { clearTimeout(view.timer); view.timer = 0; view.open = null; await api(window.tapdex.wallet.remove(entry.id)); await back(); } catch (e) { fail(e); } })),
+          fields, links.length ? el('ul', { class: 'links' }, ...links) : null,
+          list('Groups', 'groups'), list('Tags', 'tags'),
+          el('label', { class: 'field' }, el('span', { text: 'Notes, such as where you met' }), notes))));
+  }
+
+  /** Drag a square over the face or the logo on the card; it goes into the contact when saved to contacts. */
+  async function pickPhoto(entry) {
+    const img = new Image(); img.src = entry.front; await img.decode();
+    const c = canvasOf(img.naturalWidth, img.naturalHeight); c.className = 'corner-canvas';
+    const g = c.getContext('2d');
+    let box = { x: c.width * 0.05, y: c.height * 0.1, s: c.height * 0.4 }, start = null;
+    const paint = () => { g.drawImage(img, 0, 0); g.lineWidth = c.width / 250; g.strokeStyle = '#ffe08a'; g.strokeRect(box.x, box.y, box.s, box.s); };
+    const at = (e) => { const b = c.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * c.width, ((e.clientY - b.top) / b.height) * c.height]; };
+    c.addEventListener('pointerdown', (e) => { start = at(e); c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', (e) => { if (!start) return; const p = at(e); const s = Math.max(24, Math.abs(p[0] - start[0]), Math.abs(p[1] - start[1])); box = { x: p[0] < start[0] ? start[0] - s : start[0], y: p[1] < start[1] ? start[1] - s : start[1], s }; paint(); });
+    c.addEventListener('pointerup', () => { start = null; });
+    const done = () => { dialog.removeEventListener('cancel', done); close(); };
+    dialog.addEventListener('cancel', done);
+    dialog.replaceChildren(el('h2', { text: 'Pick the photo or logo' }), el('p', { class: 'hint', text: 'Drag a square over it.' }), c,
+      el('div', { class: 'row' }, button('Use this', async () => { const out = canvasOf(320, 320); const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, 320, 320); o.drawImage(img, box.x, box.y, box.s, box.s, 0, 0, 320, 320); entry.photo = jpeg(out, 0.85); done(); try { await save(); show(entry); } catch (e) { fail(e); } }, 'big-btn'), button('Cancel', done)));
+    paint(); dialog.showModal();
+  }
+
+  // ---------- adding from a picture ----------
+  function chooseFile(capture) {
+    return new Promise((resolve) => {
+      const input = el('input', { type: 'file', accept: 'image/*', hidden: true, capture: capture ? 'environment' : undefined });
+      input.addEventListener('change', () => { const f = input.files?.[0]; input.remove(); resolve(f ?? null); });
+      input.addEventListener('cancel', () => { input.remove(); resolve(null); });
+      document.body.append(input); input.click();
+    });
+  }
+  async function pickPicture() { const f = await chooseFile(false); return f ? loadPicture(f) : null; }
+
+  let stream = null;
+  function stopCamera() { stream?.getTracks().forEach((t) => t.stop()); stream = null; }
+  async function takePhoto() {
+    if (onPhone()) { const f = await chooseFile(true); return f ? loadPicture(f) : null; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'environment' }, audio: false }); }
+    catch { throw new Error('No camera could be opened. Check that one is connected and that TapDex may use it, or add a picture instead.'); }
+    return new Promise((resolve) => {
+      const video = el('video', { autoplay: true, muted: true, playsinline: true }); video.srcObject = stream;
+      const done = (result) => { close(); resolve(result); };
+      dialog.replaceChildren(el('h2', { text: 'Hold the card up to the camera' }), video,
+        el('div', { class: 'row' }, button('Take the picture', () => { if (!video.videoWidth) return; const c = canvasOf(video.videoWidth, video.videoHeight); c.getContext('2d').drawImage(video, 0, 0); done(c); }, 'big-btn'), button('Cancel', () => done(null))));
+      dialog.showModal();
+    });
+  }
+
+  /** Lets the person check the four corners, then calls back with the straightened card. */
+  function straighten(photo, title) {
+    return new Promise((resolve) => {
+      const smallW = Math.min(420, photo.width), k = smallW / photo.width;
+      const small = canvasOf(smallW, Math.max(1, Math.round(photo.height * k))); const sg = small.getContext('2d', { willReadFrequently: true }); sg.drawImage(photo, 0, 0, small.width, small.height);
+      const found = findCorners(sg.getImageData(0, 0, small.width, small.height).data, small.width, small.height);
+      const inset = (x, y) => [x * photo.width, y * photo.height];
+      let corners = found ? found.map(([x, y]) => [x / k, y / k]) : [inset(0.1, 0.1), inset(0.9, 0.1), inset(0.9, 0.9), inset(0.1, 0.9)];
+      const view_ = canvasOf(photo.width, photo.height); view_.className = 'corner-canvas'; view_.tabIndex = 0;
+      view_.setAttribute('aria-label', 'Drag the four dots onto the corners of the card. Keys 1 to 4 pick a corner and the arrows move it.');
+      const g = view_.getContext('2d');
+      let held = -1, picked = 0;
+      const paint = () => {
+        g.drawImage(photo, 0, 0);
+        const r = Math.max(photo.width, photo.height) / 60;
+        g.lineWidth = r / 4; g.strokeStyle = '#4da3ff'; g.beginPath(); corners.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.stroke();
+        corners.forEach(([x, y], i) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = i === picked ? '#ffe08a' : '#4da3ff'; g.fill(); g.strokeStyle = '#fff'; g.stroke(); g.strokeStyle = '#4da3ff'; });
+      };
+      const at = (e) => { const b = view_.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * photo.width, ((e.clientY - b.top) / b.height) * photo.height]; };
+      const put = (i, x, y) => { corners[i] = [Math.min(photo.width - 1, Math.max(0, x)), Math.min(photo.height - 1, Math.max(0, y))]; paint(); };
+      view_.addEventListener('pointerdown', (e) => { const p = at(e); held = corners.reduce((best, c, i) => (Math.hypot(c[0] - p[0], c[1] - p[1]) < Math.hypot(corners[best][0] - p[0], corners[best][1] - p[1]) ? i : best), 0); picked = held; view_.setPointerCapture(e.pointerId); put(held, ...p); });
+      view_.addEventListener('pointermove', (e) => { if (held >= 0) put(held, ...at(e)); });
+      view_.addEventListener('pointerup', () => { held = -1; }); view_.addEventListener('pointercancel', () => { held = -1; });
+      view_.addEventListener('keydown', (e) => {
+        if (/^[1-4]$/.test(e.key)) { picked = Number(e.key) - 1; paint(); return; }
+        const step = (e.shiftKey ? 0.02 : 0.003) * photo.width; const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+        if (mv) { e.preventDefault(); put(picked, corners[picked][0] + mv[0], corners[picked][1] + mv[1]); }
+      });
+      const flatten = (all) => {
+        const c = all ? [[0, 0], [photo.width - 1, 0], [photo.width - 1, photo.height - 1], [0, photo.height - 1]] : corners;
+        const [w, h] = outputSize(c);
+        const src = photo.getContext('2d').getImageData(0, 0, photo.width, photo.height).data;
+        const out = canvasOf(w, h); out.getContext('2d').putImageData(new ImageData(warp(src, photo.width, photo.height, c, w, h), w, h), 0, 0);
+        return out;
+      };
+      const done = (result) => { dialog.removeEventListener('cancel', esc); close(); resolve(result); };
+      const esc = () => done(null);
+      dialog.addEventListener('cancel', esc);
+      dialog.replaceChildren(el('h2', { text: title }), el('p', { class: 'hint', text: found ? 'Check the four corners; drag any that are off.' : 'The corners were not found. Drag the four dots onto the corners of the card.' }), view_,
+        el('div', { class: 'row' }, button('Use this', () => { try { done(flatten(false)); } catch (e) { fail(e); } }, 'big-btn'), button('Use the whole picture', () => done(flatten(true))), button('Cancel', () => done(null))));
+      paint(); if (!dialog.open) dialog.showModal();
+    });
+  }
+
+  function ask(title, text, choices) {
+    return new Promise((resolve) => {
+      const done = (v) => { dialog.removeEventListener('cancel', esc); close(); resolve(v); };
+      const esc = () => done(null);
+      dialog.addEventListener('cancel', esc);
+      dialog.replaceChildren(el('h2', { text: title }), el('p', { text }), el('div', { class: 'row' }, ...choices.map(([label, value], i) => button(label, () => done(value), i ? '' : 'big-btn'))));
+      dialog.showModal();
+    });
+  }
+
+  async function adjust(photo) {
+    const front = await straighten(photo, 'The front of the card');
+    if (!front) return;
+    let backSide = null;
+    const how = await ask('Is there a back to this card?', 'If there is, add it now so both sides stay together.', [['No, keep it as it is', 'no'], ['Yes, take a photo', 'camera'], ['Yes, choose a picture', 'file']]);
+    if (how === null) return;
+    if (how !== 'no') { const second = await (how === 'camera' ? takePhoto() : pickPicture()); if (second) backSide = await straighten(second, 'The back of the card'); }
+    dialog.replaceChildren(el('h2', { text: 'Reading the card…' }), el('p', { class: 'hint', text: 'This happens on your device.' })); dialog.showModal();
+    let lines = [];
+    try {
+      for (const c of [front, backSide]) if (c) lines = lines.concat(await api(window.tapdex.read.lines(jpeg(c, 0.92))));
+    } catch (e) { fail(e); } finally { close(); }
+    await openNew({ person: readCard(lines), source: 'scan', thumb: thumbOf(front) }, { front: jpeg(front), back: backSide ? jpeg(backSide) : '' });
+    toast('Check what was read and fix anything that is wrong.');
+  }
+
+  // ---------- adding a digital card ----------
+  function fromDigital() {
+    const input = el('input', { type: 'text', 'aria-label': 'Card link', placeholder: 'Paste a card link', maxlength: '12000' });
+    const done = () => { dialog.removeEventListener('cancel', close); close(); };
+    dialog.addEventListener('cancel', close);
+    dialog.replaceChildren(el('h2', { text: 'Add a digital card' }), el('label', { class: 'field' }, el('span', { text: 'A link someone sent you' }), input),
+      el('div', { class: 'row' },
+        button('Add from the link', async () => { try { const { card } = readLink(input.value.trim()); done(); await openNew(fromCard(card, 'link')); } catch (e) { fail(e); } }, 'big-btn'),
+        button('Open a card file…', async () => { done(); try { const card = await api(window.tapdex.wallet.openCardFile()); if (card) await openNew(fromCard(card, 'file')); } catch (e) { fail(e); } }),
+        button('Cancel', done)));
+    dialog.showModal();
+  }
+
+  return { refresh, show: back, flush: () => (view.timer ? save().catch(fail) : Promise.resolve()), addPicture: (blob) => loadPicture(blob).then(adjust) };
+}

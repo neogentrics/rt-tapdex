@@ -12,6 +12,14 @@ const tidy = (s) => String(s ?? '').replace(/[|•·]+/g, ' ').replace(/\s+/g, '
 const looksLikeName = (s) => /^[\p{L}][\p{L}'.\- ]{2,40}$/u.test(s) && s.split(' ').length >= 2 && s.split(' ').length <= 4;
 const titleCase = (s) => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : s);
 
+/** One letter added, dropped or swapped: the usual way a scan misreads a word. */
+function oneApart(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  const rest = (s, n) => s.slice(i + n);
+  return a.length === b.length ? rest(a, 1) === rest(b, 1) : a.length > b.length ? rest(a, 1) === rest(b, 0) : rest(a, 0) === rest(b, 1);
+}
+
 /** lines: [{ text, height }] in reading order (height = letter size on the picture; 0 if unknown). */
 function readCard(lines) {
   const out = { name: '', title: '', company: '', phone: '', email: '', website: '', location: '' };
@@ -42,6 +50,11 @@ function readCard(lines) {
     if (domain && !/^(gmail|yahoo|outlook|hotmail|icloud|aol|proton|protonmail|live)$/.test(domain)) out.company = take((l) => l.text.toLowerCase().replace(/[^a-z0-9]/g, '').includes(domain.replace(/[^a-z0-9]/g, '')));
   }
   if (!out.company) out.company = take((l) => l.height > 0 && !TITLE.test(l.text));
+  // The email and the web address usually share a domain; if they differ by one letter, the web address is the better reading.
+  if (out.email && out.website) {
+    const [user, host] = out.email.split('@'); const site = out.website.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+    if (oneApart(host ?? '', site)) out.email = `${user}@${site}`;
+  }
   return out;
 }
 

@@ -19,6 +19,7 @@ function cleanContact(raw) {
     source: SOURCES.includes(r.source) ? r.source : 'typed',
     design: r.design ? cleanCard({ design: r.design }).design : null,
     thumb: cleanPicture(r.thumb, 200_000),
+    photo: cleanPicture(r.photo, 200_000),          // the person's photo or the company logo, cut from the card by you
     added: Number.isFinite(r.added) ? r.added : 0, updated: Number.isFinite(r.updated) ? r.updated : 0,
   };
 }

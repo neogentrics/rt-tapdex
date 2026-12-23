@@ -53,6 +53,8 @@ test('details are read off the lines of a card', () => {
   assert.deepEqual(got, { name: 'Maria Gonzalez', title: 'Creative Director', company: 'LUMEN PRINT STUDIO', phone: '+1 (555) 010-4477', email: 'maria@lumenprint.com', website: 'www.lumenprint.com', location: '12 Harbor Street, Suite 4' });
   assert.equal(readCard([{ text: 'Fax: 555 010 9999', height: 10 }]).phone, '');
   assert.equal(readCard([]).name, '');
+  assert.equal(readCard([{ text: 'maria@ilumenprint.com', height: 9 }, { text: 'www.lumenprint.com', height: 9 }]).email, 'maria@lumenprint.com');
+  assert.equal(readCard([{ text: 'maria@lumen.com', height: 9 }, { text: 'www.other.com', height: 9 }]).email, 'maria@lumen.com');
 });
 
 test('a tilted card is found and straightened', () => {
@@ -68,4 +70,11 @@ test('a tilted card is found and straightened', () => {
   assert.ok(flat[((oh >> 1) * ow + (ow >> 1)) * 4] > 200); assert.ok(flat[(8 * ow + 8) * 4] > 200);
   assert.equal(findCorners(new Uint8ClampedArray(w * h * 4), w, h), null);
   assert.equal(homography([[0, 0], [0, 0], [0, 0], [0, 0]], corners), null);
+});
+
+test('the contact file carries the note and the photo', () => {
+  const { toVCard } = require('../src/shared/vcard');
+  const v = toVCard({ name: 'Ana Rivera' }, { note: 'Met at the fair', photo: PIC });
+  assert.match(v, /NOTE:Met at the fair/); assert.match(v, /PHOTO;ENCODING=b;TYPE=JPEG:\/9j\/4AAQ/);
+  assert.doesNotMatch(toVCard({ name: 'Ana' }, { photo: 'data:text/html;base64,AAAA' }), /PHOTO/);
 });

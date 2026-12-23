@@ -18,7 +18,7 @@ function buildMenu({ send, updateReady, version, isMac = process.platform === 'd
     ...(isMac ? [{ role: 'appMenu' }] : []),
     { label: 'File', submenu: file },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
-    { label: 'View', submenu: [{ label: 'Details', accelerator: 'CmdOrCtrl+1', click: act('tab-details') }, { label: 'Design', accelerator: 'CmdOrCtrl+2', click: act('tab-design') }, { label: 'Show', accelerator: 'CmdOrCtrl+3', click: act('tab-show') }, { label: 'Share', accelerator: 'CmdOrCtrl+4', click: act('tab-share') }, { type: 'separator' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
+    { label: 'View', submenu: [{ label: 'Details', accelerator: 'CmdOrCtrl+1', click: act('tab-details') }, { label: 'Design', accelerator: 'CmdOrCtrl+2', click: act('tab-design') }, { label: 'Show', accelerator: 'CmdOrCtrl+3', click: act('tab-show') }, { label: 'Share', accelerator: 'CmdOrCtrl+4', click: act('tab-share') }, { label: 'Wallet', accelerator: 'CmdOrCtrl+5', click: act('wallet') }, { type: 'separator' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     { label: 'Help', submenu: [
       { label: 'About RT TapDex', click: about },
       { label: 'Check for Updates…', click: checkForUpdates },

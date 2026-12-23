@@ -100,3 +100,31 @@ body { padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--
   .share-actions { align-items: stretch; max-width: none; }
   button, .tab { min-height: 40px; }
 }
+
+/* The wallet */
+.toolbar .seg { margin: 0; }
+.wallet-home, .wallet-detail { display: flex; flex-direction: column; gap: 14px; }
+.wallet-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.wallet-filters input { flex: 1; min-width: 220px; }
+.wallet-filters select { width: auto; }
+input[type=search], textarea { font: inherit; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--rule-strong); background: var(--page); color: var(--text); width: 100%; }
+.gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.tile { width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left; padding: 8px; }
+.tile img, .tile canvas, .tile .no-pic { width: 100%; aspect-ratio: 1050 / 600; object-fit: cover; border-radius: 6px; display: block; }
+.tile .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .sub { font-size: 12px; color: var(--muted); min-height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.no-pic { display: grid; place-items: center; background: var(--accent-soft); color: var(--text-soft); font-size: 28px; aspect-ratio: 1050 / 600; border-radius: 6px; }
+.detail-cols { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.detail-picture { flex: 1 1 320px; max-width: 560px; display: flex; flex-direction: column; gap: 8px; }
+.face img, .face canvas { width: 100%; height: auto; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.4); display: block; }
+.detail-cols .form { flex: 1 1 360px; }
+.links { margin: 0; padding-left: 18px; word-break: break-all; }
+.links a { color: var(--link); }
+dialog.scan { width: min(760px, 94vw); }
+.corner-canvas, dialog.scan video { max-width: 100%; max-height: 56vh; display: block; margin: 8px auto; border-radius: 8px; background: #000; touch-action: none; }
+@media (max-width: 720px) {
+  #app-name { display: none; }
+  .gallery { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .detail-picture, .detail-cols .form { flex: 1 1 100%; }
+}
+.contact-photo { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rule-strong); }

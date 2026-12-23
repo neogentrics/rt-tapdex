@@ -1,5 +1,6 @@
 import { createStage } from './stage.js';
 import { createDesigner } from './designer.js';
+import { createWallet } from './wallet.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
 import { newCard, cleanUrl, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
@@ -178,8 +179,27 @@ const notice = createUpdateNotice({
 });
 window.tapdex.update.onStatus((s) => notice.update(s));
 
+// ---------- my cards or the wallet ----------
+const wallet = createWallet($('wallet'), { toast, fail });
+let mode = 'mine';
+async function setMode(next) {
+  if (next === mode) return;
+  if (mode === 'mine') await flushSave(); else await wallet.flush();
+  mode = next;
+  const inWallet = mode === 'wallet';
+  for (const [id, on] of [['mode-mine', !inWallet], ['mode-wallet', inWallet]]) { $(id).classList.toggle('active', on); $(id).setAttribute('aria-pressed', String(on)); }
+  document.body.dataset.mode = mode;
+  $('tabs').hidden = inWallet; document.querySelector('.sidebar').hidden = inWallet; $('wallet').hidden = !inWallet;
+  if (inWallet) { $('welcome').hidden = true; for (const t of TABS) $(`panel-${t}`).hidden = true; state.stage?.setActive(false); await wallet.show(); }
+  else if (state.card) showTab(state.tab); else { drawWelcome(); $('welcome').hidden = false; }
+}
+$('mode-mine').addEventListener('click', () => setMode('mine').catch(fail));
+$('mode-wallet').addEventListener('click', () => setMode('wallet').catch(fail));
+
 // ---------- menu ----------
-window.tapdex.onMenu((name) => {
+window.tapdex.onMenu(async (name) => {
+  if (name === 'wallet') return setMode('wallet').catch(fail);
+  if (name !== 'preferences') await setMode('mine').catch(fail);
   if (name === 'new-card') $('btn-new').click(); else if (name === 'import-card') importFile(); else if (name === 'preferences') openPrefs();
   else if (name === 'export-card' && state.card) $('s-export').click(); else if (name === 'save-contact' && state.card) $('s-vcard').click();
   else if (name.startsWith('tab-') && state.card) showTab(name.slice(4));
@@ -198,6 +218,6 @@ async function start() {
 const onPhone = window.tapdex.platform === 'android';
 if (onPhone) { $('s-email').textContent = 'Share with an app…'; $('s-vcard').textContent = 'Send contact file (.vcf)…'; $('s-export').textContent = 'Send card file (.rtcard)…'; }
 // A phone can close the app without warning, so save as soon as it leaves the screen.
-document.addEventListener('visibilitychange', () => { if (document.hidden && state.saveTimer) flushSave(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (state.saveTimer) flushSave(); wallet.flush(); });
 window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
 start().catch(fail);
