@@ -9,7 +9,7 @@
   "private": true,
   "main": "src/main/main.js",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
