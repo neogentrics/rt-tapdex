@@ -3,7 +3,8 @@
 Digital business cards: design and share your own, and keep the ones other people give you. Android, Windows, macOS and Linux from
 one set of screens; iPhone later.
 
-Status: beta test builds, nothing released yet. No server and no account: cards stay on your device.
+Status: 0.7.0, the first release, for Windows, macOS and Linux: [download](https://github.com/neogentrics/rt-tapdex-releases/releases/latest).
+The Android app is not in that download yet. No server and no account: cards stay on your device.
 
 - Design a card front and back, show it floating in 3D, and share it by QR code, message, contact file or card file.
 - On Android, share by tapping phones (NFC).

@@ -42,6 +42,35 @@ jobs:
       - name: Start the built Mac app once
         if: runner.os == 'macOS'
         run: node test/e2e/packaged.mjs "release/mac-arm64/RT TapDex.app/Contents/MacOS/RT TapDex" release/mac-first-start.jpg
+      - name: Install with the built Windows Setup and start what it installed
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem release/RT-TapDex-Setup-*.exe).FullName
+          # An older Windows must be turned away before anything is written (exit code 1633).
+          $env:RECON_SYSTEM_CHECK = ''; $env:RECON_TEST_WINDOWS_BUILD = '19044'; $env:RECON_TEST_WINDOWS_TYPE = 'Client'
+          $old = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($old.ExitCode -ne 1633) { throw "An old Windows was not turned away: exit code $($old.ExitCode)" }
+          $env:RECON_SYSTEM_CHECK = 'skip'; $env:RECON_TEST_WINDOWS_BUILD = ''; $env:RECON_TEST_WINDOWS_TYPE = ''
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\rt-tapdex\RT TapDex.exe"
+          if (-not (Test-Path $exe)) { $exe = "$env:LOCALAPPDATA\Programs\RT TapDex\RT TapDex.exe" }
+          if (-not (Test-Path $exe)) { throw 'Setup finished but the program is not there' }
+          node test/e2e/packaged.mjs $exe
+      - name: Start the built Windows portable once
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: node test/e2e/packaged.mjs (Get-ChildItem release/RT-TapDex-Portable-*.exe).FullName
+      - name: Install the built .deb and start what it installed
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./release/*.deb xvfb
+          xvfb-run -a node test/e2e/packaged.mjs "/opt/RT TapDex/rt-tapdex"
+      - name: Start the built AppImage once
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x release/*.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a node test/e2e/packaged.mjs "$(ls "$PWD"/release/*.AppImage)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.name }}

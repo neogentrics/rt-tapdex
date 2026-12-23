@@ -138,6 +138,7 @@ function registerIpc() {
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 900, minHeight: 600, backgroundColor: '#0e1014', title: 'RT TapDex',
+    icon: path.join(__dirname, '..', '..', 'build', 'icon.png'),   // Linux takes its window icon from here
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   hardenWindow(win, { openExternal: (u) => shell.openExternal(u) });
