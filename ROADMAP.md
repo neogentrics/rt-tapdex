@@ -36,68 +36,68 @@ Goal: Make a card, flip it, and send it to anyone.
 - [~] Android app and desktop app from the same build. Both are built from the same screens; the Android test APK passes on a virtual phone and still has to be tried on a real one
 
 ## v0.3 | Alpha: the card wallet
-Status: planned
+Status: being built
 Goal: Keep other people's cards and find them again.
 
-- [ ] Photograph a card with the camera, or open a picture of one
-- [ ] Ask "is there a back to this card?" and photograph it if so; otherwise keep it as is
-- [ ] Front and back kept together, shown as a card you can flip
-- [ ] Details read off the card (name, number, email) and stored as data you can fix
-- [ ] Gallery view of all cards
-- [ ] Search box that finds people and companies
-- [ ] Offer to save to the phone's contacts, with the person's photo from the card, else the company logo
-- [ ] Cards stay on your own device
+- [~] Photograph a card with the camera, or open a picture of one. Built; opening a picture is tested, a real camera is not yet
+- [x] Ask "is there a back to this card?" and photograph it if so; otherwise keep it as is
+- [x] Front and back kept together, shown as a card you can flip
+- [x] Details read off the card (name, number, email) and stored as data you can fix. Tested on stand-in cards; 20 real cards still to try (owner)
+- [x] Gallery view of all cards
+- [x] Search box that finds people and companies
+- [~] Offer to save to the phone's contacts, with the person's photo from the card, else the company logo. Opens the new-contact screen on a virtual phone; not tried on a real one
+- [x] Cards stay on your own device
 
 ## v0.4 | Beta: NFC tap
-Status: planned
+Status: being built
 Goal: Phone to phone sharing with a tap.
 
-- [ ] Tap to share on Android, only after you ask for it and only while NFC is on
-- [ ] If NFC is off, explain and take you to the NFC setting
-- [ ] Receive a tap: a card opens in TapDex, or on the web page if TapDex is not installed
-- [ ] Offer to put a received card in the wallet
-- [ ] QR code always offered as the fallback
-- [ ] Plain explanation of what is shared before any tap
+- [~] Tap to share on Android, only after you ask for it and only while NFC is on. Built; needs two real phones
+- [~] If NFC is off, explain and take you to the NFC setting. Built; needs a real phone
+- [~] Receive a tap: a card opens in TapDex, or on the web page if TapDex is not installed. The app side passes on a virtual phone; needs real phones and the card web page
+- [x] Offer to put a received card in the wallet
+- [x] QR code always offered as the fallback
+- [x] Plain explanation of what is shared before any tap
 
 ## v0.5 | Beta: photo to card, background remover, finishes
-Status: planned
+Status: being built
 Goal: Turn a real card into a good-looking digital one.
 
-- [ ] Scan or photograph your own card and turn it into an editable digital card
-- [ ] Import images
-- [ ] Built-in background remover, works with no other app installed
+- [~] Scan or photograph your own card and turn it into an editable digital card. Built; not yet tried with a real card
+- [x] Import images
+- [x] Built-in background remover, works with no other app installed. Works on desktop and a virtual phone; quality on real portraits still to judge
 - [ ] Hand a picture to RT Photos for more work, only if RT Photos is installed; otherwise suggest it, never require it
-- [ ] Finishes: metallic, crystal, matte, glass, built on recon-theme
-- [ ] Ready-made themes
-- [ ] Remove hidden details (place, camera) from imported pictures
+- [x] Finishes: metallic, crystal, matte, glass, built on recon-theme
+- [x] Ready-made themes
+- [x] Remove hidden details (place, camera) from imported pictures. Every picture is redrawn when it is added, which drops them
 
 ## v0.6 | Beta: sync between phone and desktop
-Status: planned
+Status: being built
 Goal: Your cards on every device, held by nobody but you.
 
-- [ ] Sync through Google Drive or Dropbox, your own account, no TapDex server
-- [ ] Sign in to the cloud once; you choose which folder is used
-- [ ] Both phone and desktop edit; clashes are shown, never silently overwritten
-- [ ] Turn sync off and keep everything on the device
-- [ ] Encrypt cards before they leave the device
+- [~] Sync through Google Drive or Dropbox, your own account, no TapDex server. One locked file in your Drive or Dropbox folder; tested between two copies of the app, not yet with a real Drive or Dropbox
+- [x] Sign in to the cloud once; you choose which folder is used. No sign-in is needed: you pick where the file lives
+- [x] Both phone and desktop edit; clashes are shown, never silently overwritten
+- [x] Turn sync off and keep everything on the device
+- [x] Encrypt cards before they leave the device
 
 ## v0.7 | Beta: find cards again, and a profile page
-Status: planned
+Status: being built
 Goal: Organise the wallet and show yourself well.
 
-- [ ] Groups you create
-- [ ] Tags
-- [ ] Notes on each card, such as where you met
-- [ ] Search across names, companies, tags and notes
-- [ ] A themed profile page like Linktree, with your QR code
-- [ ] Short video on a card
-- [ ] Portfolio on a card
+- [x] Groups you create
+- [x] Tags
+- [x] Notes on each card, such as where you met
+- [x] Search across names, companies, tags and notes
+- [~] A themed profile page like Linktree, with your QR code. The card web page does this; it still has to be put on the website
+- [x] Short video on a card. As a link to your video
+- [x] Portfolio on a card. As a link
 
 ## v0.8 | Beta: iPhone
-Status: planned
+Status: being built
 Goal: The same app on iPhone, written so it is ready to test the day the Apple account exists.
 
-- [ ] Keep the shared screens free of Android-only assumptions from v0.2 on
+- [~] Keep the shared screens free of Android-only assumptions from v0.2 on
 - [ ] iPhone app from the same screens (build needs a Mac and the Apple Developer account)
 - [ ] Share by QR code, share sheet and link; receive a card from an Android tap by reading it
 - [ ] Camera scan, wallet, search and save to contacts on iPhone
@@ -105,21 +105,21 @@ Goal: The same app on iPhone, written so it is ready to test the day the Apple a
 - [ ] Test on real iPhones, then TestFlight with Rahat and other testers
 
 ## v1.0 | First release
-Status: planned
+Status: being built
 Goal: Something to put on the store and the website.
 
 - [ ] Google Play release, after the required closed test
-- [ ] Downloads from the website for Windows, macOS, Linux (AppImage, .deb and a Fedora .rpm) and an Android file
-- [ ] Supported Windows is 10 22H2 (build 19045) or later, no server editions; the installer checks it with the shared check (owner rule, 2026-12-22; needed before the first desktop release)
-- [ ] Nothing to install by hand (owner rule, 2026-12-22): a native Fedora build, and an AppImage that starts without libfuse2; tried on clean systems, Fedora included
-- [ ] Auto-update exactly like RT Markdown Reader (owner rule, 2026-12-19): checks on start and every 6 hours, downloads in the background, and installs on restart; Windows installed app and Linux AppImage replace themselves
-- [ ] The standard Recon update card at the bottom, with Later, taken from recon-core by tag (never copied); Mac, Linux .deb and Fedora .rpm get "Open the download page"
-- [ ] Android: the Play build updates through Google Play; the website file shows the same card with "Open the download page" (an Android app cannot replace itself without Play)
+- [~] Downloads from the website for Windows, macOS, Linux (AppImage, .deb and a Fedora .rpm) and an Android file. All built; not published
+- [~] Supported Windows is 10 22H2 (build 19045) or later, no server editions; the installer checks it with the shared check (owner rule, 2026-12-22; needed before the first desktop release). Added from recon-core v0.8.0; the portable file turns an older Windows away, the installer has not been run
+- [x] Nothing to install by hand (owner rule, 2026-12-22): a native Fedora build, and an AppImage that starts without libfuse2; tried on clean systems, Fedora included. AppImage and .rpm both open on a clean Fedora 45 virtual machine
+- [~] Auto-update exactly like RT Markdown Reader (owner rule, 2026-12-19): checks on start and every 6 hours, downloads in the background, and installs on restart; Windows installed app and Linux AppImage replace themselves. Wired in; no real upgrade can be tried until a release is published
+- [x] The standard Recon update card at the bottom, with Later, taken from recon-core by tag (never copied); Mac, Linux .deb and Fedora .rpm get "Open the download page"
+- [~] Android: the Play build updates through Google Play; the website file shows the same card with "Open the download page" (an Android app cannot replace itself without Play)
 - [ ] Updates tested the Reader's way: restart test, e2e test of the card, and a real old-to-new upgrade on each system before 1.0
 - [ ] The shared "link all apps" question on first start
-- [ ] Help, keyboard shortcuts, screen-reader labels, large-text support
-- [ ] Privacy page that says plainly what leaves the device, which is nothing unless you share it
-- [ ] Third-party notices for every library, font and picture
+- [x] Help, keyboard shortcuts, screen-reader labels, large-text support
+- [~] Privacy page that says plainly what leaves the device, which is nothing unless you share it. In the app; the website copy is built, not published
+- [x] Third-party notices for every library, font and picture
 - [ ] Test with the owner's phone, Rahat's Mac and a second Android phone
 
 ## v1.1 | Company lookup
@@ -193,3 +193,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-22 Owner rule from the hub: a native Fedora build (.rpm) and no build that needs anything installed by hand (AppImage without libfuse2). Build settings changed; no Linux package built or tried yet.
 - 2026-12-22 First Windows files built (installer and portable, unsigned; the portable one opens on Windows). Android APK run on a virtual phone (Android 15): cards are saved and survive a restart, the share sheet opens, Back works. No real phone yet.
 - 2026-12-22 Owner rule from the hub: new packaging rules apply from the first desktop release. Supported Windows is 10 22H2 or later, no server editions, checked by the installer. Waiting for the shared installer check; the test builds made so far do not have it.
+- 2026-12-22 0.7.0-beta.1: wallet, NFC tap, pictures and background remover, sync, profile page, help, privacy and licences built. Tested in window tests, on a virtual Android phone and on a clean Fedora machine; not on real phones or a real Mac by a person. Nothing published. "Link all" waits: TapDex does not yet speak App Link and the other apps do not yet list it.
