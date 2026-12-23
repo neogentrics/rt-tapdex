@@ -5,8 +5,9 @@
 const CARD_VERSION = 1;
 const RATIO = 3.5 / 2;                         // a standard card, 3.5 by 2 inches
 const FACE_W = 1050, FACE_H = 600;             // pixels a face is drawn at
-const FIELDS = ['name', 'title', 'company', 'phone', 'email', 'website', 'portfolio', 'location'];
-const FIELD_LABELS = { name: 'Name', title: 'Job title', company: 'Company', phone: 'Phone', email: 'Email', website: 'Website', portfolio: 'Portfolio link', location: 'Location' };
+const FIELDS = ['name', 'title', 'company', 'phone', 'email', 'website', 'portfolio', 'video', 'location'];
+const FIELD_LABELS = { name: 'Name', title: 'Job title', company: 'Company', phone: 'Phone', email: 'Email', website: 'Website', portfolio: 'Portfolio link', video: 'Video link', location: 'Location' };
+const LINK_FIELDS = ['website', 'portfolio', 'video'];
 const SOCIAL_KINDS = ['LinkedIn', 'Instagram', 'X', 'GitHub', 'Facebook', 'YouTube', 'TikTok', 'Other'];
 const FINISHES = ['matte', 'metallic', 'crystal', 'glass'];
 const FONTS = ['sans', 'serif', 'mono'];
@@ -82,7 +83,7 @@ function cleanCard(raw) {
   if (raw.v !== undefined && raw.v !== CARD_VERSION) throw new Error(`This card is from a newer version of TapDex (card format ${raw.v}).`);
   const p = raw.person && typeof raw.person === 'object' ? raw.person : {};
   const person = {};
-  for (const key of FIELDS) person[key] = key === 'website' || key === 'portfolio' ? cleanUrl(p[key]) : cleanText(p[key]);
+  for (const key of FIELDS) person[key] = LINK_FIELDS.includes(key) ? cleanUrl(p[key]) : cleanText(p[key]);
   person.social = (Array.isArray(p.social) ? p.social : []).slice(0, MAX.social)
     .map((s) => ({ kind: SOCIAL_KINDS.includes(s?.kind) ? s.kind : 'Other', url: cleanUrl(s?.url) })).filter((s) => s.url);
   const d = raw.design && typeof raw.design === 'object' ? raw.design : {};
@@ -196,4 +197,4 @@ function newCard(templateId = 'dusk', person = {}, id = newId()) {
   return cleanCard({ v: CARD_VERSION, id, label: person.name ? `${person.name} (${t.label})` : `My ${t.label.toLowerCase()} card`, person, design: { finish: t.finish, front: t.front, back: t.back }, updated: Date.now() });
 }
 
-module.exports = { PICTURE, CARD_VERSION, RATIO, FACE_W, FACE_H, FIELDS, FIELD_LABELS, SOCIAL_KINDS, FINISHES, FONTS, MAX, HEX, ID, TEMPLATES, newId, newCard, cleanCard, cleanUrl, cleanText };
+module.exports = { LINK_FIELDS, PICTURE, CARD_VERSION, RATIO, FACE_W, FACE_H, FIELDS, FIELD_LABELS, SOCIAL_KINDS, FINISHES, FONTS, MAX, HEX, ID, TEMPLATES, newId, newCard, cleanCard, cleanUrl, cleanText };

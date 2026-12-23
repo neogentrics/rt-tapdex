@@ -6,7 +6,7 @@ import { setUpSync } from './syncui.js';
 import { loadPicture, toDataUrl } from './picture.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
-import { newCard, cleanUrl, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
+import { newCard, cleanUrl, LINK_FIELDS, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
 import { drawFace, loadPictures } from '../shared/draw.js';
 import { mountPicker, applyChoice, cleanChoice } from '../theme/picker.js';
 import themes from '../theme/themes.json';
@@ -100,7 +100,7 @@ function fillDetails() {
   for (const key of FIELDS) {
     const input = el('input', { type: key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text', id: `f-${key}`, maxlength: '200', autocomplete: 'off' }); input.value = c.person[key] ?? '';
     const warn = el('span', { class: 'bad', 'aria-live': 'polite' });
-    input.addEventListener('input', () => { c.person[key] = input.value; warn.textContent = (key === 'website' || key === 'portfolio') && input.value && !cleanUrl(input.value) ? 'Use a secure web address (https).' : ''; onCardChanged(c); });
+    input.addEventListener('input', () => { c.person[key] = input.value; warn.textContent = LINK_FIELDS.includes(key) && input.value && !cleanUrl(input.value) ? 'Use a secure web address (https).' : ''; onCardChanged(c); });
     host.append(el('label', { class: 'field' }, el('span', { text: FIELD_LABELS[key] }), input, warn));
   }
   drawSocial(); $('btn-main').disabled = state.list.find((i) => i.id === c.id)?.main ?? false;

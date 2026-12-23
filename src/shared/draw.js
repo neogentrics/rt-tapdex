@@ -4,7 +4,7 @@
 const { qrMatrix } = require('./qr');
 
 const STACKS = { sans: 'system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', serif: 'Georgia, "Times New Roman", serif', mono: 'ui-monospace, Menlo, Consolas, monospace' };
-const LABELS = { name: 'Name', title: 'Job title', company: 'Company', phone: 'Phone', email: 'Email', website: 'Website', portfolio: 'Portfolio', location: 'Location' };
+const LABELS = { name: 'Name', title: 'Job title', company: 'Company', phone: 'Phone', email: 'Email', website: 'Website', portfolio: 'Portfolio', video: 'Video', location: 'Location' };
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
 // Pictures on cards load a moment after they are first asked for; whoever drew without one is told to draw again.

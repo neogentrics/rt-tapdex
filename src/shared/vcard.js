@@ -30,6 +30,7 @@ function toVCard(person, { cardUrl = '', note = '', photo = '' } = {}) {
   if (p.email) lines.push(`EMAIL;TYPE=INTERNET:${esc(p.email)}`);
   if (p.website) lines.push(`URL:${esc(p.website)}`);
   if (p.portfolio) lines.push(`URL;TYPE=portfolio:${esc(p.portfolio)}`);
+  if (p.video) lines.push(`URL;TYPE=video:${esc(p.video)}`);
   if (p.location) lines.push(`ADR;TYPE=WORK:;;${esc(p.location)};;;;`);
   for (const s of p.social ?? []) lines.push(`X-SOCIALPROFILE;TYPE=${esc(String(s.kind).toLowerCase())}:${esc(s.url)}`);
   if (cardUrl) lines.push(`URL;TYPE=card:${esc(cardUrl)}`);

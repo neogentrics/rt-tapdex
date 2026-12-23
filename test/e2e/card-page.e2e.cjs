@@ -11,7 +11,7 @@ const { essentialsLink, fullLink } = require('../../src/shared/link');
 const root = path.join(__dirname, '..', '..');
 const page = `file://${path.join(root, 'dist', 'site', 'card', 'index.html')}`;
 const shots = process.env.TAPDEX_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'tapdex-shots-'));
-const card = newCard('dusk', { name: 'Ana Rivera', title: 'Designer', company: 'Studio Lumen', phone: '+1 555 0142', email: 'ana@lumen.test', website: 'lumen.test', social: [{ kind: 'GitHub', url: 'https://github.com/ana' }] });
+const card = newCard('dusk', { name: 'Ana Rivera', title: 'Designer', company: 'Studio Lumen', phone: '+1 555 0142', email: 'ana@lumen.test', website: 'lumen.test', video: 'https://video.lumen.test/hello', social: [{ kind: 'GitHub', url: 'https://github.com/ana' }] });
 const env = { ...process.env, TAPDEX_SOFTWARE_GL: '1' }; delete env.ELECTRON_RUN_AS_NODE;
 
 async function open(url) {
@@ -23,7 +23,7 @@ async function open(url) {
   await win.waitForSelector('#card:not([hidden])'); assert.equal(await win.innerText('#who'), 'Ana Rivera'); console.log('ok 1 the short link opens the card with the name');
   assert.match(await win.getAttribute('#save', 'download'), /^Ana-Rivera\.vcf$/);
   const vcf = await win.evaluate(async () => (await fetch(document.getElementById('save').href)).text()); assert.match(vcf, /FN:Ana Rivera/); assert.match(vcf, /TEL;TYPE=CELL:\+1 555 0142/); console.log('ok 2 Save contact gives a contact file with the details');
-  assert.equal(await win.locator('.links a[href^="tel:"]').count(), 1); assert.equal(await win.locator('.links a[href^="mailto:"]').count(), 1); console.log('ok 3 phone, email and links are there');
+  assert.equal(await win.locator('.links a[href^="tel:"]').count(), 1); assert.equal(await win.locator('.links a[href^="mailto:"]').count(), 1); assert.equal(await win.locator('.links a.item', { hasText: 'Watch my video' }).count(), 1); assert.ok(await win.evaluate(() => document.getElementById('qr').width > 100)); console.log('ok 3 phone, email, video, links and a QR code are there');
   await win.waitForTimeout(800); await win.click('#flip'); await win.waitForTimeout(1500); await win.screenshot({ path: path.join(shots, '9-page-back.png') }); console.log('ok 4 the card flips');
   assert.deepEqual(errors, []); await app.close();
 
