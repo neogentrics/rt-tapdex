@@ -36,7 +36,7 @@
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "dist:win": "npm run build:renderer && electron-builder --win nsis --x64 --publish never",
     "dist:mac": "npm run build:renderer && electron-builder --mac dmg --arm64 --x64 --publish never",
-    "dist:linux": "npm run build:renderer && electron-builder --linux AppImage deb --x64 --publish never",
+    "dist:linux": "npm run build:renderer && electron-builder --linux AppImage deb rpm --x64 --publish never",
     "theme:sync": "node scripts/theme-sync.mjs",
     "core:sync": "node scripts/core-sync.mjs"
   },
@@ -50,7 +50,8 @@
     "fileAssociations": [{ "ext": "rtcard", "name": "RT TapDex card", "description": "A business card made in RT TapDex", "role": "Viewer" }],
     "win": { "target": ["nsis"] },
     "mac": { "category": "public.app-category.business", "target": ["dmg"] },
-    "linux": { "target": ["AppImage", "deb"], "category": "Office", "maintainer": "Recon Towers Dev Department <author@neogentrics.com>" },
+    "toolsets": { "appimage": "1.0.3" },
+    "linux": { "target": ["AppImage", "deb", "rpm"], "category": "Office", "maintainer": "Recon Towers Dev Department <author@neogentrics.com>" },
     "publish": [{ "provider": "github", "owner": "neogentrics", "repo": "rt-tapdex-releases", "releaseType": "release" }]
   }
 }
