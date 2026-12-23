@@ -20,3 +20,6 @@ release/
 spike/shell/android/.idea/
 spike/shell/android/capacitor-cordova-android-plugins/build/
 spike/shell/android/local.properties
+
+# the background remover model ships with the app
+!assets/u2netp.onnx
