@@ -117,6 +117,7 @@ Goal: Something to put on the store and the website.
 - [~] Android: the Play build updates through Google Play; the website file shows the same card with "Open the download page" (an Android app cannot replace itself without Play)
 - [ ] Updates tested the Reader's way: restart test, e2e test of the card, and a real old-to-new upgrade on each system before 1.0
 - [ ] Closing never loses work (owner rule, 2026-12-23): closing the window or app saves everything open; never-saved work asks where, and nothing closes until it is saved or you go back. A failed save keeps the app open and says why. Goes into the next build, using the shared part when recon-core has it
+- [ ] Forms and dialogs (owner rule, 2026-12-23): when something was typed or changed, both Esc and Cancel ask before throwing it away (keep editing, or throw away); unchanged forms just close. Next build
 - [ ] The shared "link all apps" question on first start
 - [x] Help, keyboard shortcuts, screen-reader labels, large-text support
 - [~] Privacy page that says plainly what leaves the device, which is nothing unless you share it. In the app; the website copy is built, not published
@@ -196,3 +197,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-22 Owner rule from the hub: new packaging rules apply from the first desktop release. Supported Windows is 10 22H2 or later, no server editions, checked by the installer. Waiting for the shared installer check; the test builds made so far do not have it.
 - 2026-12-22 0.7.0-beta.1: wallet, NFC tap, pictures and background remover, sync, profile page, help, privacy and licences built. Tested in window tests, on a virtual Android phone and on a clean Fedora machine; not on real phones or a real Mac by a person. Nothing published. "Link all" waits: TapDex does not yet speak App Link and the other apps do not yet list it.
 - 2026-12-23 Owner rule from the hub: closing a tab or the app auto-saves; never-saved work asks where. Added as a 1.0 item for the next build.
+- 2026-12-23 Owner ruling from the hub: Esc and Cancel ask before throwing away typed changes. Added as a 1.0 item for the next build.
