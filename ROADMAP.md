@@ -29,11 +29,11 @@ Goal: Make a card, flip it, and send it to anyone.
 - [x] Cards float as 3D objects in dark space with one light, and flip by finger or mouse
 - [x] Several cards of your own, one marked as the main card
 - [x] Share a QR code of the card
-- [~] Share by text, email or any installed app: the app lists the share targets and you pick. Desktop has copy link and email; Android opens the share sheet (not yet tried on a phone)
+- [~] Share by text, email or any installed app: the app lists the share targets and you pick. Desktop has copy link and email; Android opens the share sheet (tried on a virtual phone, not a real one)
 - [~] A web page of the floating card with a Save contact button, so a person without TapDex can keep it. Built and tested from disk; it still has to be put on the website
 - [~] A plain contact file (vCard) plus the download link, sent together. Both exist (save the contact file, copy the link); sending them together by one action is not done yet
 - [x] Looks from recon-theme, properly dressing the app's own screens (themes and looks picked in Preferences)
-- [~] Android app and desktop app from the same build. Both are built from the same screens; the Android test APK still has to be run on a phone
+- [~] Android app and desktop app from the same build. Both are built from the same screens; the Android test APK passes on a virtual phone and still has to be tried on a real one
 
 ## v0.3 | Alpha: the card wallet
 Status: planned
@@ -190,3 +190,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-22 Owner answered open question 8: installers and update files go in a public releases-only repo, neogentrics/rt-tapdex-releases (created, README only). The private code repo stays private.
 - 2026-12-22 Android shell built from the same screens (Capacitor): phone storage, share sheet, card file import, narrow layout, update card for the website APK. Debug APK built; not yet run on a phone or emulator.
 - 2026-12-22 Owner rule from the hub: a native Fedora build (.rpm) and no build that needs anything installed by hand (AppImage without libfuse2). Build settings changed; no Linux package built or tried yet.
+- 2026-12-22 First Windows files built (installer and portable, unsigned; the portable one opens on Windows). Android APK run on a virtual phone (Android 15): cards are saved and survive a restart, the share sheet opens, Back works. No real phone yet.
