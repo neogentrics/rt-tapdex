@@ -53,3 +53,9 @@ mkdirSync(ocr, { recursive: true });
 cpSync(join(root, 'node_modules/tesseract.js/dist/worker.min.js'), join(ocr, 'worker.min.js'));
 for (const kind of ['', '-simd', '-relaxedsimd']) cpSync(join(root, `node_modules/tesseract.js-core/tesseract-core${kind}-lstm.wasm.js`), join(ocr, `tesseract-core${kind}-lstm.wasm.js`));
 writeFileSync(join(ocr, 'eng.traineddata'), gunzipSync(readFileSync(join(root, 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'))));
+
+// The background remover's files for the phone.
+const ortOut = join(mobile, 'ort');
+mkdirSync(ortOut, { recursive: true });
+for (const f of ['ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs']) cpSync(join(root, 'node_modules/onnxruntime-web/dist', f), join(ortOut, f));
+cpSync(join(root, 'assets/u2netp.onnx'), join(ortOut, 'u2netp.onnx'));

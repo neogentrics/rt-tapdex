@@ -40,7 +40,9 @@ function essentialsLink(card, pageUrl) {
 }
 function fullLink(card, pageUrl) {
   const c = cleanCard(card);
-  return `${base(pageUrl)}#d=${pack({ v: 1, person: c.person, design: c.design })}`;
+  // Pictures are far too big for a link; they travel in the card file.
+  const plain = (f) => ({ ...f, items: f.items.filter((i) => i.type !== 'image') });
+  return `${base(pageUrl)}#d=${pack({ v: 1, person: c.person, design: { ...c.design, front: plain(c.design.front), back: plain(c.design.back) } })}`;
 }
 
 /** What the person who opens it sees: { kind, card } or throws a sentence a person can read. */
@@ -53,7 +55,7 @@ function readLink(address) {
   const card = newCard('dusk', data.p ?? {}, '0000000000000000');
   if (HEX.test(col[0] ?? '') && HEX.test(col[1] ?? '')) card.design.front.bg = { from: col[0], to: col[1], angle: 140 };
   if (HEX.test(col[2] ?? '')) for (const i of card.design.front.items) if (i.type === 'text' && i.weight === 'bold') i.color = col[2];
-  card.design.finish = ['matte', 'metallic', 'crystal'].includes(data.f) ? data.f : 'matte';
+  card.design.finish = ['matte', 'metallic', 'crystal', 'glass'].includes(data.f) ? data.f : 'matte';
   return { kind: 'essentials', card: cleanCard(card) };
 }
 

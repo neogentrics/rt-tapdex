@@ -19,8 +19,8 @@ let step = 0; const log = (s) => console.log(`ok ${++step} ${s}`);
   const errors = []; win.on('pageerror', (e) => errors.push(String(e))); win.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await win.setViewportSize({ width: 1280, height: 820 });
 
-  await win.waitForSelector('#welcome:not([hidden])'); log('first start shows the welcome with three looks');
-  assert.equal(await win.locator('#welcome-templates button').count(), 3);
+  await win.waitForSelector('#welcome:not([hidden])'); log('first start shows the welcome with five looks');
+  assert.equal(await win.locator('#welcome-templates button').count(), 5);
   await win.screenshot({ path: path.join(shots, '1-welcome.png') });
 
   await win.fill('#welcome-name', 'Ana Rivera');

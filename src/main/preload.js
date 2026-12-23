@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('tapdex', {
   share: { saveContact: call('share:saveContact'), exportCard: call('share:exportCard'), importCard: call('share:importCard'), email: call('share:email'), copy: call('share:copy') },
   wallet: { list: call('wallet:list'), get: call('wallet:get'), save: call('wallet:save'), remove: call('wallet:remove'), contactFile: call('wallet:contactFile'), toContacts: call('wallet:toContacts'), openCardFile: call('wallet:openCardFile') },
   read: { lines: call('read:lines') },
+  cutout: { mask: call('cutout:mask') },
   openExternal: call('app:openExternal'),
   update: { status: call('update:status'), install: call('update:install'), openPage: call('update:openPage'), check: call('update:check'), later: call('update:later'), onStatus: listen('update:status') },
   onMenu: listen('menu'),

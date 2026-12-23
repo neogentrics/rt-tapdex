@@ -6,6 +6,7 @@ import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
 import { createBridge } from './bridge.js';
 import { readLines } from './reader.js';
+import { mask } from './remover.js';
 
 const Contacts = registerPlugin('Contacts');
 const Tap = registerPlugin('Tap', { web: () => ({ status: async () => ({ able: false, on: false }), takeLink: async () => ({ url: '' }), stop: async () => {}, addListener: async () => ({}) }) });
@@ -47,6 +48,7 @@ const phone = {
   },
   addContact: (fields) => Contacts.add(fields),
   readLines,
+  cutout: mask,
   tap: {
     status: () => Tap.status(), start: (url) => Tap.start({ url }), stop: () => Tap.stop(), openSettings: () => Tap.openSettings(),
     takeLink: async () => (await Tap.takeLink()).url, onLink: (fn) => { Tap.addListener('link', fn); },

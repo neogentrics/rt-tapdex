@@ -11,10 +11,11 @@ const { packCard, unpackCard } = require('../shared/rtcard');
 const { createWallet } = require('../shared/walletstore');
 const { nodeFiles } = require('./files');
 const { createReader } = require('./reader');
+const { createRemover } = require('./remover');
 
 if (process.env.TAPDEX_SOFTWARE_GL) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); }   // test machines with no graphics card
 const RELEASES = { owner: 'neogentrics', repo: 'rt-tapdex-releases' };   // where installed apps look for updates (open question 8)
-let store; let wallet; let win = null; const reader = createReader(); let updater = null; let ready = '';
+let store; let wallet; let win = null; const reader = createReader(); const remover = createRemover(); let updater = null; let ready = '';
 
 const isHttps = (u) => typeof u === 'string' && u.length <= 4000 && /^https:\/\/[^\s]+$/.test(u);
 const send = (channel, ...args) => { if (win && !win.isDestroyed()) win.webContents.send(channel, ...args); };
@@ -104,6 +105,7 @@ function registerIpc() {
     return cleanCard(unpackCard(new Uint8Array(fs.readFileSync(r.filePaths[0]))).card);
   });
   handle('read:lines', (picture) => reader.lines(picture));
+  handle('cutout:mask', (rgba) => remover.mask(rgba));
   handle('update:status', () => updater?.status ?? { state: 'idle' });
   handle('update:install', () => updater?.installNow() ?? false);
   handle('update:openPage', () => shell.openExternal(updater?.status?.url || updater?.releasesUrl || `https://github.com/${RELEASES.owner}/${RELEASES.repo}/releases`));

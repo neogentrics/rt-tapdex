@@ -20,6 +20,7 @@ function uvs(g) { const p = g.attributes.position, uv = g.attributes.uv; for (le
 function faceMaterial(finish, map) {
   if (finish === 'metallic') return new THREE.MeshPhysicalMaterial({ map, metalness: 0.65, roughness: 0.3, envMapIntensity: 1.1, clearcoat: 0.3 });
   if (finish === 'crystal') return new THREE.MeshPhysicalMaterial({ map, metalness: 0.05, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.55, iridescenceIOR: 1.35, envMapIntensity: 1.3 });
+  if (finish === 'glass') return new THREE.MeshPhysicalMaterial({ map, transparent: true, opacity: 0.86, metalness: 0, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.5, specularIntensity: 1, envMapIntensity: 1.8 });
   return new THREE.MeshStandardMaterial({ map, metalness: 0, roughness: 0.72 });
 }
 

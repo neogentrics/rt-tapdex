@@ -2,10 +2,11 @@ import { createStage } from './stage.js';
 import { createDesigner } from './designer.js';
 import { createWallet } from './wallet.js';
 import { setUpTap } from './tap.js';
+import { loadPicture, toDataUrl } from './picture.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
 import { newCard, cleanUrl, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
-import { drawFace } from '../shared/draw.js';
+import { drawFace, loadPictures } from '../shared/draw.js';
 import { mountPicker, applyChoice, cleanChoice } from '../theme/picker.js';
 import themes from '../theme/themes.json';
 import looks from '../theme/looks.json';
@@ -31,7 +32,9 @@ const info = () => ({ person: state.card.person, qrText: (() => { try { return e
 const reduceMotion = () => state.settings.motion === 'simple' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- cards: list, open, save ----------
-function thumb(card) { const c = document.createElement('canvas'); c.width = 252; c.height = 144; const g = c.getContext('2d'); g.scale(252 / FACE_W, 144 / FACE_H); drawFace(g, card.design.front, FACE_W, FACE_H, { person: card.person, qrText: '' }); return c; }
+function thumb(card) { const c = document.createElement('canvas'); c.width = 252; c.height = 144; const g = c.getContext('2d'); g.scale(252 / FACE_W, 144 / FACE_H);
+  const draw = () => drawFace(g, card.design.front, FACE_W, FACE_H, { person: card.person, qrText: '' });
+  draw(); loadPictures(card.design).then(draw); return c; }
 
 async function loadList(selectId) {
   state.list = await api(window.tapdex.cards.list());
@@ -46,15 +49,16 @@ async function loadList(selectId) {
 }
 
 async function openCard(id) {
-  flushSave();
+  await flushSave();
   state.card = await api(window.tapdex.cards.get(id));
   $('welcome').hidden = true; showTab(state.tab); await loadList(id); fillDetails(); state.designer?.reset(); refreshViews();
 }
 
 function scheduleSave() { clearTimeout(state.saveTimer); state.saveTimer = setTimeout(flushSave, 600); }
 async function flushSave() {
-  clearTimeout(state.saveTimer); state.saveTimer = 0; if (!state.card) return;
-  try { const saved = await api(window.tapdex.cards.save(state.card)); state.card.id = saved.id; state.card.updated = saved.updated; await loadList(saved.id); } catch (e) { fail(e); }
+  clearTimeout(state.saveTimer); state.saveTimer = 0;
+  const card = state.card; if (!card) return;           // hold on to it: another card may be opened while this one is being saved
+  try { const saved = await api(window.tapdex.cards.save(card)); card.id = saved.id; card.updated = saved.updated; await loadList(state.card?.id); } catch (e) { fail(e); }
 }
 function onCardChanged(card, liveOnly = false) { state.card = card; refreshViews(); if (!liveOnly) scheduleSave(); }
 
@@ -70,7 +74,7 @@ function showTab(name) {
   state.tab = name;
   for (const t of TABS) { const on = t === name && state.card; $(`panel-${t}`).hidden = !on; const b = $(`tab-${t}`); b.classList.toggle('active', t === name); b.setAttribute('aria-selected', String(t === name)); b.tabIndex = t === name ? 0 : -1; }
   if (!state.card) return;
-  if (name === 'design') { if (!state.designer) state.designer = createDesigner($('designer'), { getCard: () => state.card, setCard: onCardChanged, getInfo: info }); state.designer.redraw(); }
+  if (name === 'design') { if (!state.designer) state.designer = createDesigner($('designer'), { getCard: () => state.card, setCard: onCardChanged, getInfo: info, fail }); state.designer.redraw(); }
   if (name === 'show') ensureStage();
   state.stage?.setActive(name === 'show');
   if (name === 'share') drawShare();
@@ -84,6 +88,7 @@ function ensureStage() {
 }
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) showTab(b.id.slice(4)); });
 $('tabs').addEventListener('keydown', (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const i = TABS.indexOf(state.tab) + (e.key === 'ArrowRight' ? 1 : -1); const next = TABS[(i + TABS.length) % TABS.length]; showTab(next); $(`tab-${next}`).focus(); });
+window.addEventListener('tapdex-picture', () => { if (state.card && state.tab === 'show') state.stage?.setCard(state.card, info()); });
 $('btn-flip').addEventListener('click', () => state.stage?.flip());
 $('stage').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); state.stage?.flip(); } });
 
@@ -199,6 +204,23 @@ $('mode-wallet').addEventListener('click', () => setMode('wallet').catch(fail));
 
 // Tap to share, and cards that arrive by tap or link (phones only).
 setUpTap({ toast, fail, shareLink: async () => { await flushSave(); return essentialsLink(state.card, pageUrl()); }, receive: async (card) => { await setMode('wallet'); await wallet.addCard(card, 'link'); } });
+
+// ---------- a card made from a photo of your own ----------
+async function fromPhoto(camera) {
+  const got = await wallet.scanOwn(camera);
+  if (!got) return;
+  const person = { ...got.person, name: got.person.name || $('welcome-name').value.trim() };
+  const card = newCard('paper', person, '');
+  if (got.how === 'photo') {
+    const src = toDataUrl(await loadPicture(got.flat.toDataURL('image/jpeg', 0.92), 1050));
+    card.design.front = { bg: { from: '#ffffff', to: '#ffffff', angle: 0 }, items: [{ id: 'photo', type: 'image', x: 0, y: 0, w: 1, h: 1, src, fit: 'cover', mask: 'none' }] };
+  }
+  const saved = await api(window.tapdex.cards.save(card));
+  state.tab = 'details'; await openCard(saved.id);
+  toast('Check what was read and fix anything that is wrong.');
+}
+$('btn-photo-file').addEventListener('click', () => fromPhoto(false).catch(fail));
+$('btn-photo-camera').addEventListener('click', () => fromPhoto(true).catch(fail));
 
 // ---------- menu ----------
 window.tapdex.onMenu(async (name) => {

@@ -8,9 +8,11 @@ const FACE_W = 1050, FACE_H = 600;             // pixels a face is drawn at
 const FIELDS = ['name', 'title', 'company', 'phone', 'email', 'website', 'portfolio', 'location'];
 const FIELD_LABELS = { name: 'Name', title: 'Job title', company: 'Company', phone: 'Phone', email: 'Email', website: 'Website', portfolio: 'Portfolio link', location: 'Location' };
 const SOCIAL_KINDS = ['LinkedIn', 'Instagram', 'X', 'GitHub', 'Facebook', 'YouTube', 'TikTok', 'Other'];
-const FINISHES = ['matte', 'metallic', 'crystal'];
+const FINISHES = ['matte', 'metallic', 'crystal', 'glass'];
 const FONTS = ['sans', 'serif', 'mono'];
-const MAX = { field: 200, text: 300, items: 40, social: 12, url: 500, name: 60 };
+const MAX = { field: 200, text: 300, items: 40, social: 12, url: 500, name: 60, picture: 2_500_000, pictures: 7_000_000 };
+// A picture on a card is kept inside the card, and only as a JPEG or PNG the app itself made. Never a web address.
+const PICTURE = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
 const HEX = /^#[0-9a-f]{6}$/i;
 const ID = /^[a-f0-9]{16}$/;
 
@@ -36,7 +38,7 @@ const GRADIENT_DEFAULT = { from: '#3b2d78', to: '#0b1230', angle: 135 };
 
 function cleanItem(raw, at = 0) {
   const i = raw && typeof raw === 'object' ? raw : {};
-  const type = ['text', 'shape', 'line', 'qr'].includes(i.type) ? i.type : 'text';
+  const type = ['text', 'shape', 'line', 'qr', 'image'].includes(i.type) ? i.type : 'text';
   const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
   const out = { id: /^[a-z0-9]{1,12}$/i.test(i.id ?? '') ? i.id : `i${at}`, type, x: num(i.x, -0.5, 1.5, 0.1), y: num(i.y, -0.5, 1.5, 0.1), w: num(i.w, 0.01, 2, 0.3), h: num(i.h, 0.005, 2, 0.1) };
   if (type === 'text') {
@@ -54,6 +56,10 @@ function cleanItem(raw, at = 0) {
   } else if (type === 'line') {
     out.color = HEX.test(i.color ?? '') ? i.color : '#ffe08a';
     out.opacity = num(i.opacity, 0, 1, 1);
+  } else if (type === 'image') {
+    out.src = typeof i.src === 'string' && i.src.length <= MAX.picture && PICTURE.test(i.src) ? i.src : '';
+    out.fit = i.fit === 'cover' ? 'cover' : 'contain';
+    out.mask = ['round', 'circle'].includes(i.mask) ? i.mask : 'none';
   } else {
     out.color = HEX.test(i.color ?? '') ? i.color : '#0b1230';
     out.paper = HEX.test(i.paper ?? '') ? i.paper : '#ffffff';
@@ -66,7 +72,7 @@ function cleanFace(raw) {
   const bg = f.bg && typeof f.bg === 'object' ? f.bg : {};
   return {
     bg: { from: HEX.test(bg.from ?? '') ? bg.from : GRADIENT_DEFAULT.from, to: HEX.test(bg.to ?? '') ? bg.to : GRADIENT_DEFAULT.to, angle: Number.isFinite(Number(bg.angle)) ? Number(bg.angle) % 360 : GRADIENT_DEFAULT.angle },
-    items: (Array.isArray(f.items) ? f.items : []).slice(0, MAX.items).map(cleanItem),
+    items: (Array.isArray(f.items) ? f.items : []).slice(0, MAX.items).map(cleanItem).filter((i) => i.type !== 'image' || i.src),
   };
 }
 
@@ -80,12 +86,15 @@ function cleanCard(raw) {
   person.social = (Array.isArray(p.social) ? p.social : []).slice(0, MAX.social)
     .map((s) => ({ kind: SOCIAL_KINDS.includes(s?.kind) ? s.kind : 'Other', url: cleanUrl(s?.url) })).filter((s) => s.url);
   const d = raw.design && typeof raw.design === 'object' ? raw.design : {};
+  const faces = { front: cleanFace(d.front), back: cleanFace(d.back) };
+  let pictures = 0;                                                  // all pictures together, so a card file stays openable
+  for (const f of [faces.front, faces.back]) f.items = f.items.filter((i) => i.type !== 'image' || (pictures += i.src.length) <= MAX.pictures);
   return {
     v: CARD_VERSION,
     id: ID.test(raw.id ?? '') ? raw.id : '',
     label: cleanText(raw.label, MAX.name),
     person,
-    design: { finish: FINISHES.includes(d.finish) ? d.finish : 'matte', front: cleanFace(d.front), back: cleanFace(d.back) },
+    design: { finish: FINISHES.includes(d.finish) ? d.finish : 'matte', ...faces },
     updated: Number.isFinite(Number(raw.updated)) ? Number(raw.updated) : 0,
   };
 }
@@ -145,6 +154,40 @@ const TEMPLATES = {
     ] },
     finish: 'crystal',
   },
+  ember: {
+    label: 'Ember',
+    front: { bg: { from: '#7c2d12', to: '#1c0a05', angle: 150 }, items: [
+      { id: 'glow', type: 'shape', shape: 'glow', x: -0.35, y: -0.6, w: 0.9, h: 1.6, fill: '#fb923c', opacity: 0.5 },
+      T('name', { bind: 'name', x: 0.07, y: 0.3, w: 0.86, size: 0.11, color: '#fff7ed', weight: 'bold', align: 'right' }),
+      T('title', { bind: 'title', x: 0.07, y: 0.46, w: 0.86, size: 0.055, color: '#fed7aa', align: 'right' }),
+      T('company', { bind: 'company', x: 0.07, y: 0.54, w: 0.86, size: 0.05, color: '#fdba74', align: 'right' }),
+      T('phone', { bind: 'phone', x: 0.07, y: 0.72, w: 0.86, size: 0.045, color: '#ffedd5', align: 'right' }),
+      T('email', { bind: 'email', x: 0.07, y: 0.8, w: 0.86, size: 0.045, color: '#ffedd5', align: 'right' }),
+      T('web', { bind: 'website', x: 0.07, y: 0.88, w: 0.86, size: 0.045, color: '#fdba74', align: 'right' }),
+    ] },
+    back: { bg: { from: '#1c0a05', to: '#7c2d12', angle: 150 }, items: [
+      { id: 'qr', type: 'qr', x: 0.36, y: 0.16, w: 0.28, h: 0.5, color: '#1c0a05', paper: '#ffedd5' },
+      T('name2', { bind: 'name', x: 0.07, y: 0.8, w: 0.86, size: 0.06, color: '#fff7ed', align: 'center' }),
+    ] },
+    finish: 'metallic',
+  },
+  tide: {
+    label: 'Tide',
+    front: { bg: { from: '#0e7490', to: '#082f49', angle: 115 }, items: [
+      { id: 'disc', type: 'shape', shape: 'circle', x: 0.72, y: -0.25, w: 0.42, h: 0.735, fill: '#a5f3fc', opacity: 0.18 },
+      T('name', { bind: 'name', x: 0.07, y: 0.14, w: 0.7, size: 0.1, color: '#ecfeff', weight: 'bold' }),
+      T('title', { bind: 'title', x: 0.07, y: 0.29, w: 0.7, size: 0.055, color: '#a5f3fc' }),
+      T('company', { bind: 'company', x: 0.07, y: 0.37, w: 0.7, size: 0.05, color: '#67e8f9' }),
+      { id: 'rule', type: 'line', x: 0.07, y: 0.6, w: 0.86, h: 0.004, color: '#a5f3fc', opacity: 0.6 },
+      T('phone', { bind: 'phone', x: 0.07, y: 0.68, w: 0.6, size: 0.045, color: '#ecfeff' }),
+      T('email', { bind: 'email', x: 0.07, y: 0.77, w: 0.7, size: 0.045, color: '#ecfeff' }),
+      T('web', { bind: 'website', x: 0.07, y: 0.86, w: 0.7, size: 0.045, color: '#a5f3fc' }),
+    ] },
+    back: { bg: { from: '#082f49', to: '#0e7490', angle: 115 }, items: [
+      { id: 'qr', type: 'qr', x: 0.36, y: 0.16, w: 0.28, h: 0.5, color: '#082f49', paper: '#ecfeff' },
+    ] },
+    finish: 'glass',
+  },
 };
 
 /** A new card for this person from a template (default: Dusk). */
@@ -153,4 +196,4 @@ function newCard(templateId = 'dusk', person = {}, id = newId()) {
   return cleanCard({ v: CARD_VERSION, id, label: person.name ? `${person.name} (${t.label})` : `My ${t.label.toLowerCase()} card`, person, design: { finish: t.finish, front: t.front, back: t.back }, updated: Date.now() });
 }
 
-module.exports = { CARD_VERSION, RATIO, FACE_W, FACE_H, FIELDS, FIELD_LABELS, SOCIAL_KINDS, FINISHES, FONTS, MAX, HEX, ID, TEMPLATES, newId, newCard, cleanCard, cleanUrl, cleanText };
+module.exports = { PICTURE, CARD_VERSION, RATIO, FACE_W, FACE_H, FIELDS, FIELD_LABELS, SOCIAL_KINDS, FINISHES, FONTS, MAX, HEX, ID, TEMPLATES, newId, newCard, cleanCard, cleanUrl, cleanText };

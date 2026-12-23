@@ -7,6 +7,27 @@ const STACKS = { sans: 'system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, 
 const LABELS = { name: 'Name', title: 'Job title', company: 'Company', phone: 'Phone', email: 'Email', website: 'Website', portfolio: 'Portfolio', location: 'Location' };
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
+// Pictures on cards load a moment after they are first asked for; whoever drew without one is told to draw again.
+const pictures = new Map();
+function picture(src) {
+  if (typeof Image === 'undefined') return null;
+  let p = pictures.get(src);
+  if (!p) {
+    const img = new Image();
+    p = { img, ready: false, done: null };
+    p.done = new Promise((resolve) => {
+      img.onload = () => { p.ready = true; resolve(); if (typeof window !== 'undefined') window.dispatchEvent(new Event('tapdex-picture')); };
+      img.onerror = () => resolve();
+    });
+    img.src = src;
+    pictures.set(src, p);
+    if (pictures.size > 60) pictures.delete(pictures.keys().next().value);
+  }
+  return p;
+}
+/** Waits until every picture on the card can be drawn. */
+const loadPictures = (design) => Promise.all([design?.front, design?.back].flatMap((f) => f?.items ?? []).filter((i) => i.type === 'image' && i.src).map((i) => picture(i.src)?.done));
+
 function background(ctx, bg, W, H) {
   const rad = ((bg.angle - 90) * Math.PI) / 180; const dx = Math.cos(rad), dy = Math.sin(rad);
   const len = Math.abs(W * dx) + Math.abs(H * dy); const cx = W / 2, cy = H / 2;
@@ -67,6 +88,16 @@ function drawItem(ctx, item, W, H, info) {
     ctx.fillStyle = t.empty ? hexA(item.color, 0.35) : item.color; ctx.textBaseline = 'top';
     ctx.textAlign = item.align; const ax = item.align === 'center' ? x + w / 2 : item.align === 'right' ? x + w : x;
     ctx.fillText(shown, ax, y + size * 0.1);
+  } else if (item.type === 'image') {
+    const p = picture(item.src); if (!p?.ready) return;
+    const iw = p.img.naturalWidth, ih = p.img.naturalHeight;
+    const k = item.fit === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+    const dw = iw * k, dh = ih * k;
+    ctx.save(); ctx.beginPath();
+    if (item.mask === 'circle') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    else if (item.mask === 'round') ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.14);
+    else ctx.rect(x, y, w, h);
+    ctx.clip(); ctx.drawImage(p.img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); ctx.restore();
   } else if (item.type === 'qr') {
     const s = Math.min(w, h); const pad = s * 0.08;
     ctx.fillStyle = item.paper; ctx.beginPath(); ctx.roundRect(x, y, s, s, s * 0.06); ctx.fill();
@@ -86,4 +117,4 @@ function drawFace(ctx, face, W, H, info = {}) {
   ctx.restore();
 }
 
-module.exports = { drawFace, itemBox, STACKS, LABELS };
+module.exports = { drawFace, itemBox, loadPictures, STACKS, LABELS };

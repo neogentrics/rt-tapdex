@@ -3,7 +3,7 @@ import { findCorners, warp, outputSize } from '../shared/warp.js';
 import { readCard } from '../shared/readcard.js';
 import { matches, fromCard } from '../shared/contact.js';
 import { readLink } from '../shared/link.js';
-import { drawFace } from '../shared/draw.js';
+import { drawFace, loadPictures } from '../shared/draw.js';
 import { FIELDS, FIELD_LABELS, FACE_W, FACE_H } from '../shared/card.js';
 
 const el = (tag, props = {}, ...kids) => {
@@ -29,7 +29,11 @@ async function loadPicture(source, max = 2000) {
 }
 const jpeg = (canvas, quality = 0.88) => canvas.toDataURL('image/jpeg', quality);
 function thumbOf(canvas) { const k = 300 / canvas.width; const c = canvasOf(300, Math.max(1, Math.round(canvas.height * k))); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return jpeg(c, 0.75); }
-function designCanvas(entry, side = 'front', scale = 1) { const c = canvasOf(FACE_W * scale, FACE_H * scale); const g = c.getContext('2d'); g.scale(scale, scale); drawFace(g, entry.design[side], FACE_W, FACE_H, { person: entry.person, qrText: '' }); return c; }
+function designCanvas(entry, side = 'front', scale = 1) {
+  const c = canvasOf(FACE_W * scale, FACE_H * scale); const g = c.getContext('2d'); g.scale(scale, scale);
+  const draw = () => drawFace(g, entry.design[side], FACE_W, FACE_H, { person: entry.person, qrText: '' });
+  draw(); loadPictures(entry.design).then(draw); return c;
+}
 
 export function createWallet(host, { toast, fail }) {
   const view = { list: [], query: '', group: '', tag: '', open: null, timer: 0 };
@@ -252,5 +256,18 @@ export function createWallet(host, { toast, fail }) {
 
   async function addCard(card, source) { if (view.timer) await save().catch(fail); await openNew(fromCard(card, source)); }
 
-  return { addCard, refresh, show: back, flush: () => (view.timer ? save().catch(fail) : Promise.resolve()), addPicture: (blob) => loadPicture(blob).then(adjust) };
+  /** A photo of your own card: straightened and read, for making an editable card from it. */
+  async function scanOwn(camera) {
+    const photo = await (camera ? takePhoto() : pickPicture());
+    if (!photo) return null;
+    const flat = await straighten(photo, 'Your card');
+    if (!flat) return null;
+    dialog.replaceChildren(el('h2', { text: 'Reading the card\u2026' }), el('p', { class: 'hint', text: 'This happens on your device.' })); dialog.showModal();
+    let person = {};
+    try { person = readCard(await api(window.tapdex.read.lines(jpeg(flat, 0.92)))); } catch (e) { fail(e); } finally { close(); }
+    const how = await ask('How should your new card look?', 'Use the photo as the front of the card, or start from one of the app\u2019s designs with the details filled in. Either way you can change everything afterwards.', [['Keep my design', 'photo'], ['Use an app design', 'template']]);
+    return how ? { flat, person, how } : null;
+  }
+
+  return { scanOwn, addCard, refresh, show: back, flush: () => (view.timer ? save().catch(fail) : Promise.resolve()), addPicture: (blob) => loadPicture(blob).then(adjust) };
 }
