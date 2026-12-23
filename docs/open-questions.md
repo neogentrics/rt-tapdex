@@ -6,7 +6,7 @@ Say "all picks" to accept them.
 
 1. **Name.** Keep "RT TapDex" (one word, capital D)? The search found no app of that name and one dead 2020 filing. Pick: keep it. This is a search, not legal advice; check the USPTO before the store listing.
 2. **Pictures on the shared web card.** A QR code or tap can only carry text, so the web page shows your details on a themed card. Full front and back pictures need somewhere to live. Pick: the page keeps nothing; pictures stay in the app, and if you want them on the page you attach a link from your own Drive or Dropbox. Alternative: a small storage area on your website that holds only cards people choose to publish.
-3. **Whose name on Google Play.** You or the Recon Towers company? Pick: yours for now, since a new account needs a 12-tester, 14-day closed test either way, and starting early lets Rahat and others be testers.
+3. **Whose name on Google Play.** You or the Recon Towers company? Pick: yours for now, since a new account needs a 12-tester, 14-day closed test either way, and starting early lets a friend and others be testers.
 4. **iPhone.** Pick: no iPhone app for 1.0. A person with an iPhone can still tap or scan and get the web card and the contact file. Mac desktop is included.
 5. **Fonts for the designer.** Pick: system fonts, plus a short list of open-licence (OFL) fonts that you approve. OFL fonts have their own terms, so this is your call.
 6. **Company lookup source.** Pick: Wikidata only (CC0, no credit needed). Wikipedia text is CC BY-SA, which is not on your list, so it would need your yes.

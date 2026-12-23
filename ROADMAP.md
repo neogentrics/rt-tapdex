@@ -102,7 +102,7 @@ Goal: The same app on iPhone, written so it is ready to test the day the Apple a
 - [ ] Share by QR code, share sheet and link; receive a card from an Android tap by reading it
 - [ ] Camera scan, wallet, search and save to contacts on iPhone
 - [ ] Sync through Google Drive or Dropbox on iPhone too
-- [ ] Test on real iPhones, then TestFlight with Rahat and other testers
+- [ ] Test on real iPhones, then TestFlight with other testers
 
 ## v1.0 | First release
 Status: being built
@@ -122,7 +122,7 @@ Goal: Something to put on the store and the website.
 - [x] Help, keyboard shortcuts, screen-reader labels, large-text support
 - [~] Privacy page that says plainly what leaves the device, which is nothing unless you share it. In the app; the website copy is built, not published
 - [x] Third-party notices for every library, font and picture
-- [ ] Test with the owner's phone, Rahat's Mac and a second Android phone
+- [ ] Test with the owner's phone, a tester's Mac and a second Android phone
 
 ## v1.1 | Company lookup
 Status: planned
