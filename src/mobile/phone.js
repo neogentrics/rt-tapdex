@@ -9,6 +9,8 @@ import { readLines } from './reader.js';
 import { mask } from './remover.js';
 
 const Contacts = registerPlugin('Contacts');
+const SyncFile = registerPlugin('SyncFile');
+const toBase64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const Tap = registerPlugin('Tap', { web: () => ({ status: async () => ({ able: false, on: false }), takeLink: async () => ({ url: '' }), stop: async () => {}, addListener: async () => ({}) }) });
 
 const DATA = Directory.Data;
@@ -48,6 +50,11 @@ const phone = {
   },
   addContact: (fields) => Contacts.add(fields),
   readLines,
+  syncFile: {
+    pick: (create) => SyncFile.pick({ create }),
+    read: async (uri) => { const r = await SyncFile.read({ uri }); return r.missing ? null : Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0)); },
+    write: (uri, bytes) => SyncFile.write({ uri, data: toBase64(bytes) }),
+  },
   cutout: mask,
   tap: {
     status: () => Tap.status(), start: (url) => Tap.start({ url }), stop: () => Tap.stop(), openSettings: () => Tap.openSettings(),

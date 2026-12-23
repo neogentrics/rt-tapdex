@@ -44,6 +44,12 @@ function createStore(dir) {
       if (!settings().mainCardId) this.setSettings({ mainCardId: saved.id });
       return saved;
     },
+    /** For sync: stores a card as it is, keeping the time it was last changed. */
+    put(card) {
+      const c = cleanCard(card);
+      writeAtomic(cardFile(c.id), JSON.stringify(c, null, 2));
+      if (!settings().mainCardId) this.setSettings({ mainCardId: c.id });
+    },
     remove(id) {
       cardFile(id);
       fs.rmSync(path.join(cardsDir, id), { recursive: true, force: true });

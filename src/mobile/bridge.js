@@ -6,6 +6,7 @@ const { toVCard, vcardFileName } = require('../shared/vcard');
 const { packCard, unpackCard, LIMITS } = require('../shared/rtcard');
 const { compareVersions } = require('../main/core/updater/version');
 const { createWallet } = require('../shared/walletstore');
+const { createPhoneSync } = require('./sync');
 
 const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, mainCardId: 16 };
 const RELEASES_API = 'https://api.github.com/repos/neogentrics/rt-tapdex-releases/releases/latest';
@@ -55,6 +56,12 @@ function createMobileStore(files) {
       await files.remove(`${file}.tmp`); await files.remove(file);
       if ((await settings()).mainCardId === id) await setSettings({ mainCardId: (await list())[0]?.id ?? '' });
     },
+    /** For sync: stores a card as it is, keeping the time it was last changed. */
+    async put(card) {
+      const c = cleanCard(card);
+      await writeJson(cardFile(c.id), c);
+      if (!(await settings()).mainCardId) await setSettings({ mainCardId: c.id });
+    },
     async setMain(id) { if (!(await readCard(id))) throw new Error('That card is not here.'); await setSettings({ mainCardId: id }); },
   };
 }
@@ -74,7 +81,7 @@ async function findUpdate(fetchImpl, current) {
 
 /**
  * phone: { files: {read, write, rename, remove, list}, shareFile(name, {text} | {base64}, title), shareText(text, title),
- *          copy(text), open(url), pickFile() -> Uint8Array|null, addContact(fields), readLines(picture), cutout(rgba), tap: {status, start, stop, openSettings, takeLink, onLink}, fetch }
+ *          copy(text), open(url), pickFile() -> Uint8Array|null, addContact(fields), readLines(picture), cutout(rgba), syncFile: {pick, read, write}, tap: {status, start, stop, openSettings, takeLink, onLink}, fetch }
  * options: { version, checkUpdates: false for the Play build (Google Play updates it) }
  */
 function createBridge(phone, { version, checkUpdates = true } = {}) {
@@ -83,6 +90,7 @@ function createBridge(phone, { version, checkUpdates = true } = {}) {
   const inTurn = (fn) => { const next = queue.then(fn, fn); queue = next.catch(() => {}); return next; };
   const answer = (fn) => async (...args) => { try { return { ok: true, value: await inTurn(() => fn(...args)) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } };
   const wallet = createWallet(phone.files);
+  const syncer = phone.syncFile && createPhoneSync({ store, wallet, files: phone.files, syncFile: phone.syncFile });
   const needCard = async (id) => { const c = await store.get(id); if (!c) throw new Error('That card is not here.'); return c; };
   // The share sheet stays open as long as the person likes, so it is not waited for inside the queue.
   const share = async (job) => { try { await job(); } catch (e) { if (!/cancel|abort/i.test(String(e?.message || e))) throw e; } return { saved: false }; };
@@ -145,6 +153,7 @@ function createBridge(phone, { version, checkUpdates = true } = {}) {
       stop: outside(() => phone.tap.stop()), openSettings: outside(() => phone.tap.openSettings()),
       takeLink: outside(() => phone.tap.takeLink()), onLink: (fn) => phone.tap.onLink(fn),
     },
+    sync: syncer && { status: outside(() => syncer.status()), now: outside(() => syncer.now()), setup: outside((o) => syncer.setup(o)), unlockWith: outside((w) => syncer.unlockWith(w)), off: outside(() => syncer.off()) },
     openExternal: outside((url) => { if (!isHttps(url)) throw new Error('Only https links open.'); phone.open(url); }),
     update: {
       status: outside(() => status), check: outside(check), install: outside(() => false), later: outside(() => {}),

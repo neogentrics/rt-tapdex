@@ -13,7 +13,18 @@ function createWallet(files) {
     if (text === null) return null;
     try { return cleanContact({ ...JSON.parse(text), id }); } catch { return null; }
   }
+  async function write(saved, images) {
+    for (const side of ['front', 'back']) if (images[side] !== undefined) {
+      const picture = cleanPicture(images[side]);
+      if (images[side] && !picture) throw new Error('That picture is too big or not a picture.');
+      if (picture) await put(`${base(saved.id)}.${side}`, picture); else await files.remove(`${base(saved.id)}.${side}`);
+    }
+    await put(`${base(saved.id)}.json`, JSON.stringify(saved));
+    return saved;
+  }
   return {
+    /** For sync: stores an entry as it is, pictures included, keeping its times. */
+    put: (entry) => write(cleanContact(entry), { front: entry.front || '', back: entry.back || '' }),
     async list() {
       const ids = [...new Set((await files.list('wallet')).filter((n) => /\.json(\.tmp)?$/.test(n)).map((n) => n.split('.')[0]).filter((n) => ID.test(n)))];
       return (await Promise.all(ids.map(read))).filter(Boolean).sort((a, b) => b.added - a.added);
@@ -29,14 +40,7 @@ function createWallet(files) {
       const id = e.id || newId();
       const now = Date.now();
       const old = e.id ? await read(e.id) : null;
-      const saved = { ...e, id, added: old?.added || e.added || now, updated: now };
-      for (const side of ['front', 'back']) if (images[side] !== undefined) {
-        const picture = cleanPicture(images[side]);
-        if (images[side] && !picture) throw new Error('That picture is too big or not a picture.');
-        if (picture) await put(`${base(id)}.${side}`, picture); else await files.remove(`${base(id)}.${side}`);
-      }
-      await put(`${base(id)}.json`, JSON.stringify(saved));
-      return saved;
+      return write({ ...e, id, added: old?.added || e.added || now, updated: now }, images);
     },
     async remove(id) {
       for (const end of ['json', 'front', 'back']) { await files.remove(`${base(id)}.${end}.tmp`); await files.remove(`${base(id)}.${end}`); }

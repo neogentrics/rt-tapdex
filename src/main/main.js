@@ -1,7 +1,7 @@
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard, safeStorage } = require('electron');
 const { createStore } = require('./store');
 const { hardenWindow } = require('./security');
 const { buildMenu } = require('./menu');
@@ -12,6 +12,7 @@ const { createWallet } = require('../shared/walletstore');
 const { nodeFiles } = require('./files');
 const { createReader } = require('./reader');
 const { createRemover } = require('./remover');
+const { createDeskSync } = require('./syncdesk');
 
 if (process.env.TAPDEX_SOFTWARE_GL) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); }   // test machines with no graphics card
 const RELEASES = { owner: 'neogentrics', repo: 'rt-tapdex-releases' };   // where installed apps look for updates (open question 8)
@@ -106,6 +107,12 @@ function registerIpc() {
   });
   handle('read:lines', (picture) => reader.lines(picture));
   handle('cutout:mask', (rgba) => remover.mask(rgba));
+  const sync = createDeskSync({ store, wallet, dataDir: store.dir, dialog, window: () => win, safeStorage });
+  handle('sync:status', () => sync.status());
+  handle('sync:now', () => sync.now());
+  handle('sync:setup', (o) => sync.setup(o ?? {}));
+  handle('sync:unlock', (word) => sync.unlockWith(word));
+  handle('sync:off', () => sync.off());
   handle('update:status', () => updater?.status ?? { state: 'idle' });
   handle('update:install', () => updater?.installNow() ?? false);
   handle('update:openPage', () => shell.openExternal(updater?.status?.url || updater?.releasesUrl || `https://github.com/${RELEASES.owner}/${RELEASES.repo}/releases`));

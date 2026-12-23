@@ -2,6 +2,7 @@ import { createStage } from './stage.js';
 import { createDesigner } from './designer.js';
 import { createWallet } from './wallet.js';
 import { setUpTap } from './tap.js';
+import { setUpSync } from './syncui.js';
 import { loadPicture, toDataUrl } from './picture.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
@@ -221,6 +222,22 @@ async function fromPhoto(camera) {
 }
 $('btn-photo-file').addEventListener('click', () => fromPhoto(false).catch(fail));
 $('btn-photo-camera').addEventListener('click', () => fromPhoto(true).catch(fail));
+
+// Sync, and reloading what is on screen when something came in from another device.
+setUpSync({
+  toast, fail,
+  flush: async () => { if (state.saveTimer) await flushSave(); await wallet.flush(); },
+  reload: async () => {
+    state.settings = await api(window.tapdex.settings.get());
+    if (state.card) {
+      const id = state.card.id;
+      const fresh = await api(window.tapdex.cards.get(id)).catch(() => null);
+      if (!fresh) { state.card = null; if (mode === 'mine') await start(); else state.list = []; }
+      else { state.card = fresh; await loadList(id); fillDetails(); state.designer?.reset(); refreshViews(); }
+    } else if ((await api(window.tapdex.cards.list())).length && mode === 'mine') await start(); else await loadList();
+    if (mode === 'wallet') await wallet.show();
+  },
+});
 
 // ---------- menu ----------
 window.tapdex.onMenu(async (name) => {
