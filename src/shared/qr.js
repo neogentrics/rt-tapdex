@@ -2,6 +2,7 @@
 // A QR code from text. Always at least error-correction level M, so a card photographed at an angle still scans. Throws 'too-long' when the
 // text doesn't fit the biggest code, so the window can say so instead of drawing something nobody can scan.
 const qrcode = require('qrcode-generator');
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];   // names with accents must read back as they were typed
 
 /** Returns the grid: { size, dark(row, col) -> boolean }. */
 function qrMatrix(text, level = 'M') {

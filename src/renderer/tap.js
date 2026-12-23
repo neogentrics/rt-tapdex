@@ -4,7 +4,7 @@ import { readLink } from '../shared/link.js';
 const node = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; if (tag === 'button') n.type = 'button'; return n; };
 const value = async (promise) => { const r = await promise; if (!r.ok) throw new Error(r.error); return r.value; };
 
-export function setUpTap({ toast, fail, shareLink, receive }) {
+export function setUpTap({ toast, fail, shareLink, offer, pageLive = () => true }) {
   const tap = window.tapdex.tap;
   if (!tap) return;
   const button = document.getElementById('s-tap');
@@ -36,7 +36,7 @@ export function setUpTap({ toast, fail, shareLink, receive }) {
       return;
     }
     await value(tap.start(await shareLink()));
-    show('Hold the two phones back to back', 'While this is open, a phone that touches yours gets a link to this card. Nothing is sent once you close it. The other phone needs NFC on and its screen unlocked. If nothing happens, they can scan the QR code.', ['Done', close, 'big-btn']);
+    show('Hold the two phones back to back', 'While this is open, a phone that touches yours gets a link to this card. ' + (pageLive() ? '' : 'It opens in TapDex on their phone; if they do not have TapDex, let them scan the QR code instead. ') + 'Nothing is sent once you close it. The other phone needs NFC on and its screen unlocked.', ['Done', close, 'big-btn']);
     const status = node('p', 'Waiting for a tap…', 'hint'); status.setAttribute('role', 'status');
     dialog.querySelector('.row').before(status);
     const qr = document.querySelector('#qr svg');
@@ -47,17 +47,14 @@ export function setUpTap({ toast, fail, shareLink, receive }) {
   }
   button.addEventListener('click', () => open().catch(fail));
 
-  // A card arriving: show whose it is and ask before keeping it.
+  // A card arriving by tap or link: show whose it is and ask before keeping it.
   async function arrived() {
     const url = await value(tap.takeLink());
     if (!url) return;
     let card;
     try { card = readLink(url).card; } catch (e) { toast(e.message); return; }
-    const who = [card.person.name, card.person.company].filter(Boolean).join(', ') || 'Someone';
-    stop();
-    for (const d of document.querySelectorAll('dialog[open]')) d.close();
-    show('A card for you', `${who} shared a card. Keep it in your wallet?`,
-      ['Add to wallet', () => { close(); receive(card).then(() => toast('Added to your wallet.')).catch(fail); }, 'big-btn'], ['No thanks', close]);
+    stop(); dialog.close();
+    offer({ card });
   }
   tap.onLink(() => arrived().catch(fail));
   arrived().catch(fail);

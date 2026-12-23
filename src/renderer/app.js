@@ -4,9 +4,13 @@ import { createWallet } from './wallet.js';
 import { setUpTap } from './tap.js';
 import { setUpSync } from './syncui.js';
 import { setUpHelp } from './help.js';
+import { createOffer } from './offer.js';
+import { askDiscard } from './ask.js';
+import { guardForms } from '../main/core/close-guard/forms.js';
 import { loadPicture, toDataUrl } from './picture.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
+import { qrContact, contactText } from '../shared/vcard.js';
 import { newCard, cleanUrl, LINK_FIELDS, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
 import { drawFace, loadPictures } from '../shared/draw.js';
 import { mountPicker, applyChoice, cleanChoice } from '../theme/picker.js';
@@ -22,15 +26,26 @@ const el = (tag, props = {}, ...kids) => {
 };
 const api = async (promise) => { const r = await promise; if (!r.ok) throw new Error(r.error); return r.value; };
 const DEFAULT_PAGE = 'https://recontowers.com/tapdex/card/';
+const PAGE_ONLINE = false;   // turn on when the card page is on the website; until then nothing hands out a link that opens nothing
 const lists = { themes, looks };
 
-const state = { list: [], card: null, tab: 'details', settings: {}, stage: null, designer: null, saveTimer: 0 };
+// Closing never loses work: every change is saved as it is made, and the window only closes once the last one is on disk.
+const unsaved = { edits: 0, saved: 0, failed: new Map() };
+let wallet = null;
+const pending = () => unsaved.edits !== unsaved.saved || unsaved.failed.size > 0 || !!wallet?.pending() || forms.holding();
+const reportPending = () => window.tapdex.close?.report(pending());
+const forms = guardForms({ ask: askDiscard, onChange: () => reportPending() });
+
+const state = { list: [], card: null, back: '', tab: 'details', settings: {}, stage: null, designer: null, saveTimer: 0 };
 let toastTimer = 0;
 function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3200); }
 const fail = (e) => toast(String(e?.message || e));
 
 const pageUrl = () => state.settings.pageUrl || DEFAULT_PAGE;
-const info = () => ({ person: state.card.person, qrText: (() => { try { return essentialsLink(state.card, pageUrl()); } catch { return ''; } })() });
+const pageLive = () => PAGE_ONLINE || !!state.settings.pageUrl;
+/** What a QR code of the open card holds: its page when there is one, otherwise the contact itself. */
+const qrPayload = () => (pageLive() ? essentialsLink(state.card, pageUrl()) : qrContact(state.card.person));
+const info = () => ({ person: state.card.person, qrText: (() => { try { return qrPayload(); } catch { return ''; } })() });
 const reduceMotion = () => state.settings.motion === 'simple' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- cards: list, open, save ----------
@@ -53,14 +68,25 @@ async function loadList(selectId) {
 async function openCard(id) {
   await flushSave();
   state.card = await api(window.tapdex.cards.get(id));
-  $('welcome').hidden = true; showTab(state.tab); await loadList(id); fillDetails(); state.designer?.reset(); refreshViews();
+  state.back = ''; $('welcome').hidden = true; showTab(state.tab); await loadList(id); fillDetails(); state.designer?.reset(); refreshViews();
 }
 
-function scheduleSave() { clearTimeout(state.saveTimer); state.saveTimer = setTimeout(flushSave, 600); }
+function scheduleSave() { unsaved.edits += 1; clearTimeout(state.saveTimer); state.saveTimer = setTimeout(flushSave, 600); reportPending(); }
+/** Saves the open card, and any that failed before. False when something is still not on disk. */
 async function flushSave() {
   clearTimeout(state.saveTimer); state.saveTimer = 0;
-  const card = state.card; if (!card) return;           // hold on to it: another card may be opened while this one is being saved
-  try { const saved = await api(window.tapdex.cards.save(card)); card.id = saved.id; card.updated = saved.updated; await loadList(state.card?.id); } catch (e) { fail(e); }
+  const upTo = unsaved.edits;
+  const cards = new Map(unsaved.failed);
+  if (state.card) cards.set(state.card.id, state.card);   // hold on to them: another card may be opened while this one is being saved
+  let ok = true;
+  for (const [id, card] of cards) {
+    try { const saved = await api(window.tapdex.cards.save(card)); card.id = saved.id; card.updated = saved.updated; unsaved.failed.delete(id); }
+    catch (e) { ok = false; unsaved.failed.set(id, card); fail(e); }
+  }
+  if (ok) unsaved.saved = upTo;
+  reportPending();
+  if (cards.size) await loadList(state.card?.id).catch(fail);
+  return ok;
 }
 function onCardChanged(card, liveOnly = false) { state.card = card; refreshViews(); if (!liveOnly) scheduleSave(); }
 
@@ -118,29 +144,42 @@ function drawSocial() {
   });
 }
 $('social-add').addEventListener('click', () => { const c = state.card; if (c.person.social.length >= 12) return toast('That is the most links a card holds.'); c.person.social.push({ kind: 'LinkedIn', url: '' }); drawSocial(); });
+$('btn-copy-card').addEventListener('click', async () => {
+  try {
+    await flushSave();
+    const card = state.card;
+    const saved = await api(window.tapdex.cards.save({ ...card, id: '', label: `${(card.label || card.person.name || 'Card').slice(0, 52)} (copy)` }));
+    await openCard(saved.id); toast('This is a copy. Change what differs.');
+  } catch (e) { fail(e); }
+});
 $('f-label').addEventListener('input', () => { state.card.label = $('f-label').value; onCardChanged(state.card); });
 $('btn-main').addEventListener('click', async () => { try { await flushSave(); await api(window.tapdex.cards.setMain(state.card.id)); await loadList(state.card.id); fillDetails(); toast('This is now your main card.'); } catch (e) { fail(e); } });
 $('btn-delete').addEventListener('click', async () => {
   if (!confirm(`Delete "${state.card.label || 'this card'}"? This cannot be undone.`)) return;
-  try { const id = state.card.id; state.card = null; clearTimeout(state.saveTimer); await api(window.tapdex.cards.remove(id)); await start(); } catch (e) { fail(e); }
+  try { const id = state.card.id; state.card = null; clearTimeout(state.saveTimer); unsaved.saved = unsaved.edits; unsaved.failed.delete(id); reportPending(); await api(window.tapdex.cards.remove(id)); await start(); } catch (e) { fail(e); }
 });
 
 // ---------- share ----------
 function drawShare() {
   const c = state.card; const note = $('qr-note'); const qr = $('qr'); qr.replaceChildren();
+  const live = pageLive();
   try {
-    const svg = qrSvg(essentialsLink(c, pageUrl()), { dark: '#0b1230', light: '#ffffff' });
-    qr.append(document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true)); note.textContent = 'Point a phone camera at this to open your card.';
+    const svg = qrSvg(qrPayload(), { dark: '#0b1230', light: '#ffffff' });
+    qr.append(document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true));
+    note.textContent = live ? 'Point a phone camera at this to open your card.' : 'Point a phone camera at this to save your contact details.';
   } catch { note.textContent = 'This card has too much text for a QR code. Shorten a few fields.'; }
-  const full = linkSize(fullLink(c, pageUrl()));
+  $('s-copy').textContent = live ? 'Copy card link' : 'Copy contact details';
+  $('s-copy-full').hidden = !live;
+  const full = live ? linkSize(fullLink(c, pageUrl())) : { risky: false };
   $('s-size').textContent = full.risky ? `The link with the whole design is ${full.chars} characters long; some message apps cut links that long. The plain card link is shorter.` : '';
-  $('s-page').textContent = state.settings.pageUrl ? '' : 'These links open on the TapDex card page, which goes online with the first release. Until then, share the contact file or the card file.';
+  $('s-page').textContent = live ? '' : 'The web page for card links is not online yet, so the QR code holds your contact details themselves. To send the whole design, use the card file.';
 }
 const copy = async (text, what) => { try { await api(window.tapdex.share.copy(text)); toast(`${what} copied.`); } catch (e) { fail(e); } };
-$('s-copy').addEventListener('click', () => copy(essentialsLink(state.card, pageUrl()), 'Card link'));
+$('s-copy').addEventListener('click', () => (pageLive() ? copy(essentialsLink(state.card, pageUrl()), 'Card link') : copy(contactText(state.card.person), 'Contact details')));
 $('s-copy-full').addEventListener('click', () => copy(fullLink(state.card, pageUrl()), 'Link with the whole design'));
-$('s-email').addEventListener('click', () => api(window.tapdex.share.email(fullLink(state.card, pageUrl()), state.card.person.name)).catch(fail));
-$('s-vcard').addEventListener('click', async () => { try { await flushSave(); const r = await api(window.tapdex.share.saveContact(state.card.id, essentialsLink(state.card, pageUrl()))); if (r.saved) toast('Contact file saved.'); } catch (e) { fail(e); } });
+$('s-email').addEventListener('click', () => api(window.tapdex.share.email(pageLive() ? fullLink(state.card, pageUrl()) : contactText(state.card.person), state.card.person.name)).catch(fail));
+const cardLink = () => (pageLive() ? essentialsLink(state.card, pageUrl()) : '');
+$('s-vcard').addEventListener('click', async () => { try { await flushSave(); const r = await api(window.tapdex.share.saveContact(state.card.id, cardLink())); if (r.saved) toast('Contact file saved.'); } catch (e) { fail(e); } });
 $('s-export').addEventListener('click', async () => { try { await flushSave(); const r = await api(window.tapdex.share.exportCard(state.card.id)); if (r.saved) toast('Card file saved.'); } catch (e) { fail(e); } });
 
 // ---------- new, import, welcome ----------
@@ -156,15 +195,38 @@ function drawWelcome() {
     b.addEventListener('click', () => createFrom(id, $('welcome-name').value.trim()).catch(fail)); host.append(b);
   }
 }
-$('btn-new').addEventListener('click', () => { flushSave(); state.card = null; $('welcome').hidden = false; for (const t of TABS) $(`panel-${t}`).hidden = true; $('welcome-name').focus(); });
+// The "new card" screen: the looks to start from, with a way back when there is a card to go back to.
+function showWelcome() {
+  $('welcome-title').textContent = state.list.length ? 'New card' : 'Make your first card';
+  $('welcome-cancel').hidden = !state.back;
+  drawWelcome(); $('welcome').hidden = false; for (const t of TABS) $(`panel-${t}`).hidden = true;
+}
+$('btn-new').addEventListener('click', async () => {
+  await flushSave();
+  state.back = state.card?.id || state.back; state.card = null; state.stage?.setActive(false); $('welcome-name').value = '';
+  for (const b of $('cards').querySelectorAll('.card-item')) b.setAttribute('aria-current', 'false');
+  showWelcome(); $('welcome-name').focus();
+});
+// Leaving the "new card" screen with a name typed asks first.
+async function leaveWelcome() {
+  if (!state.back || (!$('welcome').hidden && $('welcome-name').value.trim() && !(await askDiscard()))) return;
+  await openCard(state.back);
+}
+$('welcome-cancel').addEventListener('click', () => leaveWelcome().catch(fail));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('welcome').hidden && state.back && !document.querySelector('dialog[open]')) { e.preventDefault(); leaveWelcome().catch(fail); } });
 const importFile = async () => { try { const c = await api(window.tapdex.share.importCard()); if (c) { await openCard(c.id); toast('Card opened as a new card.'); } } catch (e) { fail(e); } };
 $('btn-open').addEventListener('click', importFile);
 
 // ---------- preferences ----------
 let picker = null;
-function openPrefs() {
+function openThemes() {
   const c = cleanChoice({ theme: state.settings.theme || 'dusk', look: state.settings.look || 'solid', crystal: state.settings.crystal === true || state.settings.crystal === 'true', font: 'theme' }, lists);
   if (!picker) { picker = mountPicker($('picker'), { themes, looks, fonts: { families: [], defaults: [] }, sections: ['colours', 'looks'], choice: c, onChange: async (choice) => { applyChoice(document.documentElement, choice, lists); state.settings = await api(window.tapdex.settings.set({ theme: choice.theme, look: choice.look, crystal: !!choice.crystal })); } }); }
+  $('themes').showModal();
+}
+$('btn-theme').addEventListener('click', openThemes);
+$('t-close').addEventListener('click', () => $('themes').close());
+function openPrefs() {
   $('p-motion').value = state.settings.motion || 'full'; $('p-page').value = state.settings.pageUrl || ''; $('p-size').value = state.settings.textSize || '100';
   $('prefs').showModal();
 }
@@ -181,6 +243,19 @@ $('p-close').addEventListener('click', async () => {
   } catch (e) { fail(e); }
 });
 
+// A click outside closes these, the same as their Done button (they keep what was chosen).
+function closeOnOutside(dialog, close = () => dialog.close()) {
+  let downOutside = false;
+  const outside = (e) => { const r = dialog.getBoundingClientRect(); return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  dialog.addEventListener('pointerdown', (e) => { downOutside = outside(e); });
+  dialog.addEventListener('click', (e) => { if (downOutside && outside(e)) close(); downOutside = false; });
+}
+closeOnOutside($('themes'));
+closeOnOutside($('prefs'), () => $('p-close').click());
+// The card page address takes effect on Done, so leaving Preferences another way asks first if it was changed.
+forms.add($('prefs'), { dismiss: '', changed: () => $('p-page').value.trim() !== (state.settings.pageUrl || '') });
+$('p-page').addEventListener('input', () => reportPending());
+
 // ---------- updates ----------
 const notice = createUpdateNotice({
   text: () => ({ ready: 'Version {version} is ready to install.', available: 'Version {version} is available.', restart: 'Restart to update', download: 'Open the download page', later: 'Later', label: 'Update', dot: 'Update ready' }),
@@ -190,7 +265,7 @@ const notice = createUpdateNotice({
 window.tapdex.update.onStatus((s) => notice.update(s));
 
 // ---------- my cards or the wallet ----------
-const wallet = createWallet($('wallet'), { toast, fail });
+wallet = createWallet($('wallet'), { toast, fail, forms, onChange: () => reportPending() });
 let mode = 'mine';
 async function setMode(next) {
   if (next === mode) return;
@@ -201,13 +276,18 @@ async function setMode(next) {
   document.body.dataset.mode = mode;
   $('tabs').hidden = inWallet; document.querySelector('.sidebar').hidden = inWallet; $('wallet').hidden = !inWallet;
   if (inWallet) { $('welcome').hidden = true; for (const t of TABS) $(`panel-${t}`).hidden = true; state.stage?.setActive(false); await wallet.show(); }
-  else if (state.card) showTab(state.tab); else { drawWelcome(); $('welcome').hidden = false; }
+  else if (state.card) showTab(state.tab); else showWelcome();
 }
 $('mode-mine').addEventListener('click', () => setMode('mine').catch(fail));
 $('mode-wallet').addEventListener('click', () => setMode('wallet').catch(fail));
 
+// A card or contact from outside is offered first, and kept only when asked.
+const offer = createOffer({ toast, fail, keep: async (found) => { await setMode('wallet'); await wallet.addArrived(found); } });
 // Tap to share, and cards that arrive by tap or link (phones only).
-setUpTap({ toast, fail, shareLink: async () => { await flushSave(); return essentialsLink(state.card, pageUrl()); }, receive: async (card) => { await setMode('wallet'); await wallet.addCard(card, 'link'); } });
+setUpTap({ toast, fail, offer, pageLive: () => pageLive(), shareLink: async () => { await flushSave(); return essentialsLink(state.card, pageUrl()); } });
+// A .rtcard or .vcf file opened with TapDex from outside it.
+const takeFile = async () => { const found = await api(window.tapdex.incoming.take()); if (found) offer(found); };
+window.tapdex.incoming?.onFile(() => takeFile().catch(fail));
 
 // ---------- a card made from a photo of your own ----------
 async function fromPhoto(camera) {
@@ -228,7 +308,7 @@ $('btn-photo-camera').addEventListener('click', () => fromPhoto(true).catch(fail
 
 // Sync, and reloading what is on screen when something came in from another device.
 setUpSync({
-  toast, fail,
+  toast, fail, forms,
   flush: async () => { if (state.saveTimer) await flushSave(); await wallet.flush(); },
   reload: async () => {
     state.settings = await api(window.tapdex.settings.get());
@@ -244,8 +324,14 @@ setUpSync({
 
 // ---------- help ----------
 const showHelp = setUpHelp({ phone: window.tapdex.platform === 'android' });
-// The phone follows the system's own font size; a computer has its own setting.
-if (window.tapdex.platform === 'android') $('size-box').hidden = true;
+api(window.tapdex.version()).then((v) => { $('about-version').textContent = `RT TapDex, version ${v}`; }).catch(() => {});
+$('btn-check').addEventListener('click', async () => {
+  const b = $('btn-check'); b.disabled = true; $('about-update').textContent = 'Looking…';
+  try {
+    const s = await api(window.tapdex.update.check()); notice.update(s);
+    $('about-update').textContent = s.state === 'available' || s.state === 'ready' || s.state === 'downloading' ? `Version ${s.version} is available.` : s.state === 'error' ? 'Could not check. Try again later.' : 'No newer version was found.';
+  } catch { $('about-update').textContent = 'Could not check. Try again later.'; } finally { b.disabled = false; }
+});
 
 // ---------- menu ----------
 window.tapdex.onMenu(async (name) => {
@@ -264,8 +350,9 @@ async function start() {
   applyTextSize();
   const list = await api(window.tapdex.cards.list());
   if (list.length) await openCard(list[0].id);
-  else { state.card = null; state.list = []; $('cards').replaceChildren(); drawWelcome(); $('welcome').hidden = false; for (const t of TABS) $(`panel-${t}`).hidden = true; }
+  else { state.card = null; state.back = ''; state.list = []; $('cards').replaceChildren(); showWelcome(); }
   document.body.dataset.state = 'ready';
+  if (window.tapdex.incoming) takeFile().catch(fail);
   window.tapdex.update.status().then((r) => { if (r.ok) notice.update(r.value); });
 }
 const onPhone = window.tapdex.platform === 'android';
@@ -273,4 +360,12 @@ if (onPhone) { $('s-email').textContent = 'Share with an app…'; $('s-vcard').t
 // A phone can close the app without warning, so save as soon as it leaves the screen.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (state.saveTimer) flushSave(); wallet.flush(); });
 window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
+// Every way of closing the window waits here (computers; a phone has no close to wait for).
+window.tapdex.close?.onSave(async () => {
+  if (!(await forms.confirmAll())) return false;
+  const cards = unsaved.edits === unsaved.saved && !unsaved.failed.size ? true : await flushSave();
+  const others = await wallet.flush();
+  return cards && others !== false;
+});
+window.tapdex.close?.report(false);
 start().catch(fail);

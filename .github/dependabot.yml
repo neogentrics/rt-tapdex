@@ -8,6 +8,12 @@ updates:
     groups:
       build-tools:
         patterns: ['electron', 'electron-builder']
+      capacitor:
+        patterns: ['@capacitor/*']
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly
   - package-ecosystem: github-actions
     directory: /
     schedule:

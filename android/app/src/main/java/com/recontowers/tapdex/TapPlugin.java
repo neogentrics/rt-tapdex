@@ -17,11 +17,13 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "Tap")
 public class TapPlugin extends Plugin {
     private String waiting;                     // a card link that arrived before the window asked for it
+    private Uri waitingFile;                    // a card or contact file another app asked TapDex to open
+    private static final int MOST = 8 * 1024 * 1024;
 
     @Override public void load() { take(getActivity().getIntent()); }
 
     @Override protected void handleOnNewIntent(Intent intent) {
-        if (take(intent)) notifyListeners("link", new JSObject());
+        if (take(intent)) notifyListeners(waitingFile != null ? "file" : "link", new JSObject());
     }
 
     @Override protected void handleOnPause() { stopSharing(); }
@@ -32,6 +34,11 @@ public class TapPlugin extends Plugin {
         if (!NfcAdapter.ACTION_NDEF_DISCOVERED.equals(action) && !Intent.ACTION_VIEW.equals(action)) return false;
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;    // reopened from recents: not a new card
         Uri data = intent.getData();
+        if (data != null && "content".equals(data.getScheme()) && Intent.ACTION_VIEW.equals(action)) {
+            waitingFile = data;
+            intent.setData(null);
+            return true;
+        }
         if (data == null || !"https".equals(data.getScheme()) || !"recontowers.com".equals(data.getHost())) return false;
         String link = data.toString();
         if (link.length() > 12200) return false;
@@ -45,6 +52,27 @@ public class TapPlugin extends Plugin {
         o.put("url", waiting == null ? "" : waiting);
         waiting = null;
         call.resolve(o);
+    }
+
+    /** The bytes of the file waiting to be opened, as base64; empty when there is none. */
+    @PluginMethod public void takeFile(PluginCall call) {
+        Uri file = waitingFile;
+        waitingFile = null;
+        JSObject o = new JSObject();
+        o.put("data", "");
+        if (file == null) { call.resolve(o); return; }
+        try (java.io.InputStream in = getContext().getContentResolver().openInputStream(file)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] part = new byte[65536];
+            for (int n = in.read(part); n > 0; n = in.read(part)) {
+                out.write(part, 0, n);
+                if (out.size() > MOST) { call.reject("That file is too big to be a card."); return; }
+            }
+            o.put("data", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+            call.resolve(o);
+        } catch (java.io.IOException | RuntimeException e) {
+            call.reject("That file could not be opened.");
+        }
     }
 
     @PluginMethod public void status(PluginCall call) { call.resolve(state()); }

@@ -33,4 +33,6 @@ for (const [name, licence, note] of extra) out += `\n${'-'.repeat(60)}\n${name} 
 out += `\n${'-'.repeat(60)}\nApache License 2.0, for the items above that use it\n\n${apache}\n`;
 if (!existsSync(join(root, 'assets'))) throw new Error('No assets folder.');
 writeFileSync(join(root, 'assets/THIRD-PARTY-NOTICES.txt'), out.replace(/\r\n/g, '\n'));
+const list = [...seen].sort((a, b) => a[0].localeCompare(b[0])).map(([name, v]) => `| ${name} | ${v.licence} |`);
+writeFileSync(join(root, 'THIRD_PARTY_NOTICES.md'), `# Third-party notices\n\nRT TapDex uses the work of others. The full licence texts ship with the app (Help, Licences) and are in [assets/THIRD-PARTY-NOTICES.txt](assets/THIRD-PARTY-NOTICES.txt).\n\n| Package | Licence |\n| --- | --- |\n${list.join('\n')}\n${extra.map(([n, l]) => `| ${n} | ${l} |`).join('\n')}\n| Electron (desktop apps) | MIT |\n`);
 console.log(`${seen.size} packages, ${out.length} characters`);

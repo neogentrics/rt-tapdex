@@ -66,7 +66,9 @@ test('sharing sends a contact file, a card file that opens again, and a link', a
   assert.notEqual(back.id, id); assert.equal(back.person.name, 'Ana Rivera');
   await t.share.email('https://example.com/#c=x', 'Ana');
   assert.match(p.shared[2].text, /https:\/\/example\.com/);
-  assert.equal((await t.share.email('javascript:alert(1)', 'x')).ok, false);
+  await t.share.email('Ana Rivera\n+1 555 0100', 'Ana');                   // with no card page yet, the details themselves go
+  assert.match(p.shared[3].text, /555 0100/);
+  assert.equal((await t.share.email('', 'x')).ok, false);
 });
 
 test('closing the share sheet is not an error', async () => {
