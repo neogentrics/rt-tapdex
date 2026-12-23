@@ -3,6 +3,7 @@ import { createDesigner } from './designer.js';
 import { createWallet } from './wallet.js';
 import { setUpTap } from './tap.js';
 import { setUpSync } from './syncui.js';
+import { setUpHelp } from './help.js';
 import { loadPicture, toDataUrl } from './picture.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
@@ -164,10 +165,12 @@ let picker = null;
 function openPrefs() {
   const c = cleanChoice({ theme: state.settings.theme || 'dusk', look: state.settings.look || 'solid', crystal: state.settings.crystal === true || state.settings.crystal === 'true', font: 'theme' }, lists);
   if (!picker) { picker = mountPicker($('picker'), { themes, looks, fonts: { families: [], defaults: [] }, sections: ['colours', 'looks'], choice: c, onChange: async (choice) => { applyChoice(document.documentElement, choice, lists); state.settings = await api(window.tapdex.settings.set({ theme: choice.theme, look: choice.look, crystal: !!choice.crystal })); } }); }
-  $('p-motion').value = state.settings.motion || 'full'; $('p-page').value = state.settings.pageUrl || '';
+  $('p-motion').value = state.settings.motion || 'full'; $('p-page').value = state.settings.pageUrl || ''; $('p-size').value = state.settings.textSize || '100';
   $('prefs').showModal();
 }
 $('btn-prefs').addEventListener('click', openPrefs);
+const applyTextSize = () => window.tapdex.textSize?.(Number(state.settings.textSize) || 100);
+$('p-size').addEventListener('change', async () => { try { state.settings = await api(window.tapdex.settings.set({ textSize: $('p-size').value })); applyTextSize(); } catch (e) { fail(e); } });
 $('p-close').addEventListener('click', async () => {
   const page = $('p-page').value.trim(); if (page && !/^https:\/\/[^\s#]+$/.test(page)) { toast('The card page address must start with https://'); return; }
   try {
@@ -239,8 +242,14 @@ setUpSync({
   },
 });
 
+// ---------- help ----------
+const showHelp = setUpHelp({ phone: window.tapdex.platform === 'android' });
+// The phone follows the system's own font size; a computer has its own setting.
+if (window.tapdex.platform === 'android') $('size-box').hidden = true;
+
 // ---------- menu ----------
 window.tapdex.onMenu(async (name) => {
+  if (name.startsWith('help')) return showHelp(name.slice(5) || 'help');
   if (name === 'wallet') return setMode('wallet').catch(fail);
   if (name !== 'preferences') await setMode('mine').catch(fail);
   if (name === 'new-card') $('btn-new').click(); else if (name === 'import-card') importFile(); else if (name === 'preferences') openPrefs();
@@ -252,6 +261,7 @@ window.tapdex.onMenu(async (name) => {
 async function start() {
   state.settings = await api(window.tapdex.settings.get());
   applyChoice(document.documentElement, cleanChoice({ theme: state.settings.theme || 'dusk', look: state.settings.look || 'solid', crystal: state.settings.crystal === true || state.settings.crystal === 'true', font: 'theme' }, lists), lists);
+  applyTextSize();
   const list = await api(window.tapdex.cards.list());
   if (list.length) await openCard(list[0].id);
   else { state.card = null; state.list = []; $('cards').replaceChildren(); drawWelcome(); $('welcome').hidden = false; for (const t of TABS) $(`panel-${t}`).hidden = true; }

@@ -1,7 +1,7 @@
 {
   "name": "rt-tapdex",
   "productName": "RT TapDex",
-  "version": "0.5.0-alpha.1",
+  "version": "0.7.0-beta.1",
   "description": "Digital business cards: design and share your own, keep other people's in a wallet.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -43,7 +43,8 @@
     "dist:mac": "npm run build:renderer && electron-builder --mac dmg --arm64 --x64 --publish never",
     "dist:linux": "npm run build:renderer && electron-builder --linux AppImage deb rpm --x64 --publish never",
     "theme:sync": "node scripts/theme-sync.mjs",
-    "core:sync": "node scripts/core-sync.mjs"
+    "core:sync": "node scripts/core-sync.mjs",
+    "notices": "node scripts/notices.mjs"
   },
   "build": {
     "appId": "com.recontowers.tapdex",

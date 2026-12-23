@@ -86,9 +86,12 @@
       <div id="picker"></div>
       <fieldset class="group"><legend>Motion</legend>
         <label class="field"><span>The floating card</span><select id="p-motion"><option value="full">Full 3D</option><option value="simple">Simple flip (for slow computers)</option></select></label></fieldset>
+      <fieldset class="group" id="size-box"><legend>Text size</legend>
+        <label class="field"><span>Size of everything on screen</span><select id="p-size"><option value="100">Normal</option><option value="115">Large</option><option value="130">Larger</option><option value="150">Largest</option></select></label></fieldset>
       <fieldset class="group"><legend>Card page address</legend>
         <label class="field wide"><span>Links to your card open on this page</span><input id="p-page" type="text" maxlength="300" /></label></fieldset>
       <fieldset class="group" id="sync-box"><legend>Sync between your devices</legend></fieldset>
+      <fieldset class="group"><legend>Help</legend><div class="row" id="help-links"></div></fieldset>
       <div class="row"><button type="button" class="big-btn" id="p-close">Done</button></div>
     </dialog>
     <script src="app.js"></script>

@@ -14,6 +14,9 @@ const { createReader } = require('./reader');
 const { createRemover } = require('./remover');
 const { createDeskSync } = require('./syncdesk');
 
+const { refusePortable } = require('./core/system-check/system-check');
+// A portable copy on a computer the app doesn't support says so and closes; an installed copy was checked by its installer.
+if (refusePortable({ app, dialog, name: 'RT TapDex' })) return;
 if (process.env.TAPDEX_SOFTWARE_GL) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); }   // test machines with no graphics card
 const RELEASES = { owner: 'neogentrics', repo: 'rt-tapdex-releases' };   // where installed apps look for updates (open question 8)
 let store; let wallet; let win = null; const reader = createReader(); const remover = createRemover(); let updater = null; let ready = '';
@@ -41,7 +44,7 @@ function startUpdater() {
     updater = new Updater((status) => {
       ready = status.state === 'ready' ? status.version : ready;
       send('update:status', status); refreshMenu();
-    }, { ...RELEASES, userAgent: 'RTTapDex', disableEnv: 'TAPDEX_DISABLE_UPDATES' });
+    }, { ...RELEASES, userAgent: 'RTTapDex', appName: 'RT TapDex', disableEnv: 'TAPDEX_DISABLE_UPDATES' });
     updater.start();
   } catch (error) { updater = null; }
 }
@@ -49,6 +52,7 @@ function startUpdater() {
 function registerIpc() {
   const handle = (channel, fn) => ipcMain.handle(channel, async (_e, ...args) => { try { return { ok: true, value: await fn(...args) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } });
   handle('app:version', () => app.getVersion());
+  handle('app:textSize', (percent) => { if ([100, 115, 130, 150].includes(percent)) win?.webContents.setZoomFactor(percent / 100); });
   handle('cards:list', () => store.list());
   handle('cards:get', (id) => needCard(id));
   handle('cards:save', (card) => store.save(card));

@@ -16,4 +16,5 @@ contextBridge.exposeInMainWorld('tapdex', {
   openExternal: call('app:openExternal'),
   update: { status: call('update:status'), install: call('update:install'), openPage: call('update:openPage'), check: call('update:check'), later: call('update:later'), onStatus: listen('update:status') },
   onMenu: listen('menu'),
+  textSize: call('app:textSize'),
 });

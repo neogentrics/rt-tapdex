@@ -71,5 +71,27 @@ sendCard('android.nfc.action.NDEF_DISCOVERED'); await until(`!!document.querySel
 await js(`[...document.querySelectorAll('dialog.tap button')].find((b) => b.textContent === 'Add to wallet').click()`); await until(`!!document.querySelector('#w-name') && document.querySelector('#w-name').value === 'Sam Poe'`, 'the card in the wallet'); assert.equal(await count(), before + 1); console.log('ok a tapped card is offered, and kept when asked');
 adb('shell', 'am', 'force-stop', ID); ws.close(); sendCard('android.intent.action.VIEW'); await open(); await until(`!!document.querySelector('dialog.tap[open]')`, 'the offer after a cold start'); before = await count();
 await js(`[...document.querySelectorAll('dialog.tap button')].find((b) => b.textContent === 'No thanks').click()`); assert.equal(await count(), before); console.log('ok a card link opens the app from closed, and "No thanks" keeps nothing');
+// The background remover, inside the phone's own web view: a dark disc on a light ground.
+const cutStart = Date.now();
+const cut = await js(`(async () => { const c = document.createElement('canvas'); c.width = c.height = 320; const g = c.getContext('2d'); g.fillStyle = '#eee'; g.fillRect(0, 0, 320, 320); g.fillStyle = '#a0522d'; g.beginPath(); g.arc(160, 160, 100, 0, 7); g.fill(); const r = await window.tapdex.cutout.mask(g.getImageData(0, 0, 320, 320).data); if (!r.ok) return r.error; const m = r.value; return [m.length, m[0], m[160 * 320 + 160]]; })()`);
+assert.ok(Array.isArray(cut) && cut[0] === 102400 && cut[2] > cut[1] + 100, `background remover: ${JSON.stringify(cut)}`); console.log(`ok the phone removes a background by itself (${Date.now() - cutStart} ms)`);
+// Sync: the file is chosen on Android's own file screen.
+const tapText = async (re) => { for (let i = 0; i < 20; i++) { await wait(1000); adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); const xml = adb('shell', 'cat', '/sdcard/ui.xml'); for (const node of xml.match(/<node [^>]*>/g) ?? []) { const t = node.match(/ text="([^"]*)"/)?.[1] ?? ''; const b = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (re.test(t) && b) { adb('shell', 'input', 'tap', String((+b[1] + +b[3]) >> 1), String((+b[2] + +b[4]) >> 1)); return true; } } } return false; };
+await js(`document.querySelectorAll('dialog[open]').forEach((d) => d.close())`);
+await click('#mode-mine'); await click('#btn-prefs'); await until(`!!document.querySelector('#sync-box button')`, 'the sync button');
+await js(`document.querySelector('#sync-box button').click()`); await js(`[...document.querySelectorAll('dialog.sync input')].forEach((i) => { i.value = 'correct horse battery'; })`);
+await js(`document.querySelector('dialog.sync button.big-btn').click()`); await wait(2500);
+if (front().startsWith(ID)) console.log('-- this phone image has no file screen, so sync was not tried here');
+else {
+  assert.ok(await tapText(/^save$/i), 'no Save button on the file screen');
+  await until(`/Last synced/.test(document.querySelector('#sync-box').innerText)`, 'the first sync'); console.log('ok sync makes its file on the place chosen on Android\'s file screen');
+  adb('shell', 'am', 'force-stop', ID); ws.close(); await open(); await until(`document.body.dataset.state === 'ready'`, 'the app again');
+  const again = await js(`window.tapdex.sync.now().then((r) => r.ok ? 'synced' : r.error)`); assert.equal(again, 'synced'); console.log('ok after a restart the app can still open the sync file');
+}
+// Large system text reaches the screens without any setting in the app.
+await js(`document.querySelectorAll('dialog[open]').forEach((d) => d.close())`);
+const width = () => js(`(() => { const s = document.createElement('span'); s.textContent = 'Measure this line'; s.style.cssText = 'font:16px sans-serif;position:absolute;white-space:nowrap'; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; })()`);
+const normal = await width(); adb('shell', 'settings', 'put', 'system', 'font_scale', '1.3'); adb('shell', 'am', 'force-stop', ID); ws.close(); await open(); await until(`document.body.dataset.state === 'ready'`, 'the app with large text');
+const large = await width(); console.log(`${large > normal * 1.15 ? 'ok' : '--'} large system text: a line goes from ${Math.round(normal)} to ${Math.round(large)} px`); await shot('e9-large'); adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0');
 console.log(`window errors: ${errors.length ? errors.join(' | ') : 'none'}`);
 ws.close(); process.exit(0);

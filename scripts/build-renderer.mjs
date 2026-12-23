@@ -20,7 +20,7 @@ cpSync(join(root, 'src/renderer/index.html'), join(out, 'index.html'));
 await build({
   entryPoints: { app: join(root, 'src/renderer/app.js'), style: join(root, 'src/renderer/style.css') },
   outdir: out, bundle: true, format: 'iife', platform: 'browser', target: ['chrome130'], minify: true, legalComments: 'linked', logLevel: 'warning',
-  loader: { '.json': 'json' }, define: { 'process.env.NODE_ENV': '"production"' },
+  loader: { '.json': 'json', '.txt': 'text' }, define: { 'process.env.NODE_ENV': '"production"' },
 });
 
 // The page that opens a shared card (for the website), kept separate from the app.
@@ -30,6 +30,19 @@ mkdirSync(site, { recursive: true });
 cpSync(join(root, 'site/card/index.html'), join(site, 'index.html'));
 cpSync(join(root, 'site/card/card.css'), join(site, 'card.css'));
 await build({ entryPoints: { card: join(root, 'site/card/card.js') }, outdir: site, bundle: true, format: 'iife', platform: 'browser', target: ['chrome130'], minify: true, legalComments: 'linked', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' } });
+
+// The privacy page for the website, from the same words as the app's Privacy screen.
+const { PRIVACY } = createRequire(import.meta.url)('../src/shared/pages.js');
+const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+mkdirSync(join(root, 'dist', 'site', 'privacy'), { recursive: true });
+writeFileSync(join(root, 'dist', 'site', 'privacy', 'index.html'), `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RT TapDex: privacy</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<style>body{font:16px/1.55 system-ui,"Segoe UI",Roboto,sans-serif;color:#e8e6ff;background:#120f2e;margin:0}main{max-width:700px;margin:0 auto;padding:24px 16px 48px}h1{color:#ffe08a}h2{font-size:18px;margin:22px 0 4px}p{margin:0}</style></head>
+<body><main><h1>RT TapDex: privacy</h1>
+${PRIVACY.map(([h, t]) => `<h2>${html(h)}</h2><p>${html(t)}</p>`).join('\n')}
+</main></body></html>
+`);
 
 // The same screens for the phone (Capacitor's web folder): the desktop page plus the phone bridge.
 const mobile = join(root, 'dist', 'mobile');
@@ -44,7 +57,7 @@ writeFileSync(join(mobile, 'index.html'), phonePage);
 await build({
   entryPoints: { app: join(root, 'src/mobile/entry.js'), style: join(root, 'src/renderer/style.css') },
   outdir: mobile, bundle: true, format: 'iife', platform: 'browser', target: ['chrome120'], minify: true, legalComments: 'linked', logLevel: 'warning',
-  loader: { '.json': 'json' }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.TAPDEX_VERSION': JSON.stringify(version), 'process.env.TAPDEX_CHANNEL': JSON.stringify(process.env.TAPDEX_CHANNEL || 'web') },
+  loader: { '.json': 'json', '.txt': 'text' }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.TAPDEX_VERSION': JSON.stringify(version), 'process.env.TAPDEX_CHANNEL': JSON.stringify(process.env.TAPDEX_CHANNEL || 'web') },
 });
 
 // The text reader's files for the phone. The language data is unpacked here: Android's build tools rename .gz files.

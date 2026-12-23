@@ -12,3 +12,12 @@
 @import "../theme/picker.css";
 @import "../main/core/update-notice/update-notice.css";
 @import "../theme/buttons.css";
+
+dialog.help { width: min(680px, 94vw); max-height: 88vh; }
+dialog.help[open] { display: flex; flex-direction: column; }
+.help-body { overflow: auto; min-height: 0; }
+.help-body h3 { margin: 14px 0 4px; font-size: 1em; }
+.help-body p { margin: 0 0 8px; }
+.help-body table { border-collapse: collapse; width: 100%; }
+.help-body th, .help-body td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line, rgba(127,127,127,.3)); font-weight: normal; }
+.help-body pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; margin: 0; }
