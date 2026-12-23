@@ -195,5 +195,9 @@ async function start() {
   document.body.dataset.state = 'ready';
   window.tapdex.update.status().then((r) => { if (r.ok) notice.update(r.value); });
 }
+const onPhone = window.tapdex.platform === 'android';
+if (onPhone) { $('s-email').textContent = 'Share with an app…'; $('s-vcard').textContent = 'Send contact file (.vcf)…'; $('s-export').textContent = 'Send card file (.rtcard)…'; }
+// A phone can close the app without warning, so save as soon as it leaves the screen.
+document.addEventListener('visibilitychange', () => { if (document.hidden && state.saveTimer) flushSave(); });
 window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
 start().catch(fail);

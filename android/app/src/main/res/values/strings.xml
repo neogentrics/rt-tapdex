@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RT TapDex</string>
+    <string name="title_activity_main">RT TapDex</string>
+    <string name="package_name">com.recontowers.tapdex</string>
+    <string name="custom_url_scheme">com.recontowers.tapdex</string>
+</resources>

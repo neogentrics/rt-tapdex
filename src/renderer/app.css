@@ -68,3 +68,35 @@ dialog { border: 1px solid var(--rule-strong); border-radius: 14px; background: 
 dialog::backdrop { background: rgba(0,0,0,.55); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: reduce) { .flat-card { transition: none; } }
+
+/* Phones: the card list becomes a strip on top, and everything stacks. */
+body { padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--safe-area-inset-right, env(safe-area-inset-right, 0px)) var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) var(--safe-area-inset-left, env(safe-area-inset-left, 0px)); }
+@media (max-width: 720px) {
+  .toolbar { flex-wrap: wrap; gap: 6px; padding: 6px 8px; }
+  #app-name { font-size: 16px; }
+  .tb-right { margin-left: auto; }
+  .tabstrip { order: 3; width: 100%; }
+  .tab { flex: 1; padding: 9px 4px; }
+  .layout { flex-direction: column; }
+  .sidebar { width: auto; flex: none; flex-direction: row; align-items: center; padding: 6px 8px; border-right: 0; border-bottom: 1px solid var(--chrome-border); overflow-x: auto; }
+  .sidebar h2 { display: none; }
+  .cards { flex-direction: row; flex: none; }
+  .card-item { width: auto; }
+  .card-item canvas { width: 70px; height: 40px; }
+  .side-foot { flex-direction: row; flex: none; }
+  .side-foot button { white-space: nowrap; }
+  #main { padding: 10px; min-height: 0; }
+  .screen { margin: 0 auto; }
+  .form { padding: 12px; }
+  .fields { grid-template-columns: 1fr; }
+  .social-row { grid-template-columns: 1fr auto; }
+  .social-row input { grid-column: 1 / -1; grid-row: 2; }
+  .template canvas { width: min(300px, 78vw); height: auto; }
+  .design-main { flex-direction: column; align-items: stretch; }
+  .design-panel { width: auto; }
+  .stage { height: 56vh; min-height: 260px; }
+  .share { flex-direction: column; align-items: stretch; }
+  .share-qr { width: min(300px, 100%); align-self: center; }
+  .share-actions { align-items: stretch; max-width: none; }
+  button, .tab { min-height: 40px; }
+}

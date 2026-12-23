@@ -1,0 +1,132 @@
+'use strict';
+// The phone's version of the desktop preload: the same window.tapdex the screens already talk to, built on the phone's own storage and
+// share sheet. Nothing here knows about Capacitor; the few things it needs from the phone come in as `phone`, so it runs in tests too.
+const { cleanCard, newId, ID } = require('../shared/card');
+const { toVCard, vcardFileName } = require('../shared/vcard');
+const { packCard, unpackCard, LIMITS } = require('../shared/rtcard');
+const { compareVersions } = require('../main/core/updater/version');
+
+const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, mainCardId: 16 };
+const RELEASES_API = 'https://api.github.com/repos/neogentrics/rt-tapdex-releases/releases/latest';
+const RELEASES_PAGE = 'https://github.com/neogentrics/rt-tapdex-releases/releases';
+const SIX_HOURS = 6 * 60 * 60 * 1000;
+const isHttps = (u) => typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u);
+
+function createMobileStore(files) {
+  const cardFile = (id) => { if (!ID.test(id ?? '')) throw new Error('That is not a card.'); return `cards/${id}.json`; };
+  const readJson = async (file) => {
+    for (const f of [file, `${file}.tmp`]) {                      // the .tmp is the whole new copy if the app died between the two steps
+      const text = await files.read(f);
+      if (text !== null) { try { return JSON.parse(text); } catch { /* try the other */ } }
+    }
+    return null;
+  };
+  const writeJson = async (file, value) => { await files.write(`${file}.tmp`, JSON.stringify(value, null, 2)); await files.rename(`${file}.tmp`, file); };
+
+  async function readCard(id) { const raw = await readJson(cardFile(id)); if (!raw) return null; try { return cleanCard({ ...raw, id }); } catch { return null; } }
+  async function settings() { const s = await readJson('settings.json'); return s && typeof s === 'object' ? s : {}; }
+  async function setSettings(patch) {
+    const now = await settings();
+    for (const [k, v] of Object.entries(patch ?? {})) {
+      if (!(k in SETTING_KEYS)) continue;
+      if (typeof v === 'boolean') now[k] = v; else if (typeof v === 'string' && v.length <= SETTING_KEYS[k]) now[k] = v;
+    }
+    await writeJson('settings.json', now);
+    return now;
+  }
+  async function list() {
+    const ids = [...new Set((await files.list('cards')).map((n) => n.replace(/\.json(\.tmp)?$/, '')).filter((n) => ID.test(n)))];
+    const main = (await settings()).mainCardId;
+    const cards = (await Promise.all(ids.map(readCard))).filter(Boolean).map((c) => ({ id: c.id, label: c.label, name: c.person.name, updated: c.updated, finish: c.design.finish, main: c.id === main }));
+    return cards.sort((a, b) => (b.main - a.main) || (b.updated - a.updated));
+  }
+  return {
+    list, get: readCard, settings, setSettings,
+    async save(card) {
+      const c = cleanCard(card);
+      const saved = { ...c, id: c.id || newId(), updated: Date.now() };
+      await writeJson(cardFile(saved.id), saved);
+      if (!(await settings()).mainCardId) await setSettings({ mainCardId: saved.id });
+      return saved;
+    },
+    async remove(id) {
+      const file = cardFile(id);
+      await files.remove(`${file}.tmp`); await files.remove(file);
+      if ((await settings()).mainCardId === id) await setSettings({ mainCardId: (await list())[0]?.id ?? '' });
+    },
+    async setMain(id) { if (!(await readCard(id))) throw new Error('That card is not here.'); await setSettings({ mainCardId: id }); },
+  };
+}
+
+/** Is there a newer build for the website download? Gives a status for the update card, or idle. Never throws. */
+async function findUpdate(fetchImpl, current) {
+  try {
+    const res = await fetchImpl(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return { state: 'idle' };
+    const release = await res.json();
+    const version = String(release.tag_name ?? '').replace(/^v/, '');
+    const hasApk = Array.isArray(release.assets) && release.assets.some((a) => String(a.name).toLowerCase().endsWith('.apk'));
+    if (!/^\d+\.\d+\.\d+/.test(version) || !hasApk || compareVersions(version, current) <= 0) return { state: 'idle' };
+    return { state: 'available', version, url: isHttps(release.html_url) && release.html_url.startsWith(RELEASES_PAGE) ? release.html_url : RELEASES_PAGE };
+  } catch { return { state: 'idle' }; }
+}
+
+/**
+ * phone: { files: {read, write, rename, remove, list}, shareFile(name, {text} | {base64}, title), shareText(text, title),
+ *          copy(text), open(url), pickFile() -> Uint8Array|null, fetch }
+ * options: { version, checkUpdates: false for the Play build (Google Play updates it) }
+ */
+function createBridge(phone, { version, checkUpdates = true } = {}) {
+  const store = createMobileStore(phone.files);
+  let queue = Promise.resolve();                                  // one write at a time, in the order asked
+  const inTurn = (fn) => { const next = queue.then(fn, fn); queue = next.catch(() => {}); return next; };
+  const answer = (fn) => async (...args) => { try { return { ok: true, value: await inTurn(() => fn(...args)) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } };
+  const needCard = async (id) => { const c = await store.get(id); if (!c) throw new Error('That card is not here.'); return c; };
+  // The share sheet stays open as long as the person likes, so it is not waited for inside the queue.
+  const share = async (job) => { try { await job(); } catch (e) { if (!/cancel|abort/i.test(String(e?.message || e))) throw e; } return { saved: false }; };
+  const outside = (fn) => async (...args) => { try { return { ok: true, value: await fn(...args) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } };
+
+  let status = { state: 'idle' };
+  const listeners = new Set();
+  async function check() {
+    if (checkUpdates) { status = await findUpdate(phone.fetch, version); for (const fn of listeners) fn(status); }
+    return status;
+  }
+
+  return {
+    platform: 'android',
+    start() { if (!checkUpdates) return null; check(); return setInterval(check, SIX_HOURS); },
+    version: answer(() => version),
+    cards: { list: answer(() => store.list()), get: answer(needCard), save: answer((c) => store.save(c)), remove: answer((id) => store.remove(id)), setMain: answer((id) => store.setMain(id)) },
+    settings: { get: answer(() => store.settings()), set: answer((p) => store.setSettings(p)) },
+    share: {
+      saveContact: outside(async (id, cardUrl) => { const c = await needCard(id); return share(() => phone.shareFile(vcardFileName(c.person), { text: toVCard(c.person, { cardUrl: isHttps(cardUrl) ? cardUrl : '' }) }, 'Send contact file')); }),
+      exportCard: outside(async (id) => {
+        const c = await needCard(id); const bytes = packCard(c);
+        let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return share(() => phone.shareFile(`${(c.label || 'card').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40)}.rtcard`, { base64: btoa(bin) }, 'Send card file'));
+      }),
+      importCard: outside(async () => {
+        const bytes = await phone.pickFile();
+        if (!bytes) return null;
+        if (bytes.length > LIMITS.total) throw new Error('That file is too big to be a card.');
+        const { card } = unpackCard(bytes);
+        return inTurn(() => store.save({ ...cleanCard(card), id: '' }));      // an imported card is always a new card of yours
+      }),
+      email: outside(async (link, name) => {
+        if (!isHttps(link)) throw new Error('That is not a card link.');
+        await share(() => phone.shareText(`Here is my contact card:\n\n${link}`, `${String(name || 'My').slice(0, 80)}${name ? '\u2019s' : ''} contact card`));
+      }),
+      copy: outside(async (text) => { if (typeof text !== 'string' || text.length > 20000) throw new Error('Too long to copy.'); await phone.copy(text); }),
+    },
+    openExternal: outside((url) => { if (!isHttps(url)) throw new Error('Only https links open.'); phone.open(url); }),
+    update: {
+      status: outside(() => status), check: outside(check), install: outside(() => false), later: outside(() => {}),
+      openPage: outside(() => phone.open(status.url || RELEASES_PAGE)),
+      onStatus(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    },
+    onMenu() { return () => {}; },
+  };
+}
+
+module.exports = { createBridge, createMobileStore, findUpdate, RELEASES_PAGE };

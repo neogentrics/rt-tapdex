@@ -1,0 +1,51 @@
+// The only file that talks to Capacitor. It puts window.tapdex in place before the screens start.
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { Clipboard } from '@capacitor/clipboard';
+import { App } from '@capacitor/app';
+import { createBridge } from './bridge.js';
+
+const DATA = Directory.Data;
+const files = {
+  async read(path) { try { return (await Filesystem.readFile({ path, directory: DATA, encoding: Encoding.UTF8 })).data; } catch { return null; } },
+  async write(path, text) { await Filesystem.writeFile({ path, data: text, directory: DATA, encoding: Encoding.UTF8, recursive: true }); },
+  async rename(from, to) {
+    const move = () => Filesystem.rename({ from, to, directory: DATA, toDirectory: DATA });
+    try { await move(); } catch { await Filesystem.deleteFile({ path: to, directory: DATA }); await move(); }
+  },
+  async remove(path) { try { await Filesystem.deleteFile({ path, directory: DATA }); } catch { /* not there */ } },
+  async list(path) { try { return (await Filesystem.readdir({ path, directory: DATA })).files.map((f) => f.name); } catch { return []; } },
+};
+
+const phone = {
+  files,
+  async shareFile(name, body, title) {
+    const { uri } = await Filesystem.writeFile({ path: `share/${name}`, directory: Directory.Cache, recursive: true, ...(body.base64 ? { data: body.base64 } : { data: body.text, encoding: Encoding.UTF8 }) });
+    await Share.share({ title, dialogTitle: title, files: [uri] });
+  },
+  async shareText(text, title) { await Share.share({ title, text, dialogTitle: title }); },
+  async copy(text) { await Clipboard.write({ string: text }); },
+  open(url) { window.open(url, '_blank', 'noopener'); },
+  pickFile() {
+    return new Promise((resolve, reject) => {
+      const input = document.createElement('input'); input.type = 'file'; input.hidden = true;
+      const done = () => input.remove();
+      input.addEventListener('change', async () => {
+        const f = input.files?.[0]; done();
+        if (!f) return resolve(null);
+        if (f.size > 30 * 1024 * 1024) return reject(new Error('That file is too big to be a card.'));
+        try { resolve(new Uint8Array(await f.arrayBuffer())); } catch (e) { reject(e); }
+      });
+      input.addEventListener('cancel', () => { done(); resolve(null); });
+      document.body.append(input); input.click();
+    });
+  },
+  fetch: (...a) => fetch(...a),
+};
+
+const bridge = createBridge(phone, { version: process.env.TAPDEX_VERSION, checkUpdates: process.env.TAPDEX_CHANNEL !== 'play' });
+window.tapdex = bridge;
+bridge.start();
+
+// The back button closes what is open first, then leaves the app.
+App.addListener('backButton', () => { const open = document.querySelector('dialog[open]'); if (open) open.close(); else App.minimizeApp(); });
