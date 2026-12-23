@@ -14,6 +14,7 @@ The first release. Everything from the two test builds, plus the app icon.
 ### Also new in this version
 - The app has its own icon and start-up picture.
 - Preferences and Help use the window.
+- The Android app, signed, as an `.apk` download.
 - The Windows installer turns away unsupported Windows before writing anything.
 
 ### Added

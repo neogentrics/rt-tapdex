@@ -131,8 +131,10 @@ const tapText = async (re) => { for (let i = 0; i < 20; i++) { await wait(1000);
 await openSync();
 await until(`[...document.querySelectorAll('#sync-box button')].some((b) => b.textContent === 'Set up sync…')`, 'the sync button'); await byText('#sync-box', 'Set up sync…');
 await js(`[...document.querySelectorAll('dialog.sync input')].forEach((i) => { i.value = 'correct horse battery'; })`);
-await js(`document.querySelector('dialog.sync button.big-btn').click()`); await wait(2500);
-const toast = await js(`document.querySelector('#toast').textContent`);
+await js(`document.querySelector('#toast').textContent = ''`);              // so an earlier message is not read as the answer
+await js(`document.querySelector('dialog.sync button.big-btn').click()`);
+// Making the key from the passphrase takes a while on a busy machine: wait for the file screen or the refusal, not a fixed time.
+let toast = ''; for (let i = 0; i < 90; i++) { await wait(1000); toast = await js(`document.querySelector('#toast').textContent`); if (/no file screen/.test(toast) || !front().startsWith(ID)) break; }
 if (/no file screen/.test(toast)) { assert.ok(front().startsWith(ID)); console.log('ok a phone with no file screen gets a message and the app stays (file sync NOT tried here)'); }
 else {
   assert.ok(await tapText(/^save$/i), `no Save button on the file screen (${front()}; the app says "${toast}")`);
