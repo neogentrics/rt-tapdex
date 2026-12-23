@@ -27,9 +27,9 @@ const files = {
 
 const phone = {
   files,
-  async shareFile(name, body, title) {
+  async shareFile(name, body, title, text) {
     const { uri } = await Filesystem.writeFile({ path: `share/${name}`, directory: Directory.Cache, recursive: true, ...(body.base64 ? { data: body.base64 } : { data: body.text, encoding: Encoding.UTF8 }) });
-    await Share.share({ title, dialogTitle: title, files: [uri] });
+    await Share.share({ title, dialogTitle: title, files: [uri], ...(text ? { text } : {}) });
   },
   async shareText(text, title) { await Share.share({ title, text, dialogTitle: title }); },
   async copy(text) { await Clipboard.write({ string: text }); },

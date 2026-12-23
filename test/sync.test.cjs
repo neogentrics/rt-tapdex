@@ -110,3 +110,15 @@ test('a phone and a computer share the same file', async () => {
   await desk.sync.now();
   assert.deepEqual(names(desk), ['From Desk', 'From Phone']);
 });
+
+test('sending a contact file from the phone sends the card link with it', async () => {
+  const { createBridge } = require('../src/mobile/bridge');
+  const mem = new Map(); const sent = [];
+  const files = { read: async (p) => mem.get(p) ?? null, write: async (p, t) => { mem.set(p, t); }, remove: async (p) => { mem.delete(p); }, rename: async (a, b) => { mem.set(b, mem.get(a)); mem.delete(a); }, list: async (d) => [...mem.keys()].filter((k) => k.startsWith(`${d}/`)).map((k) => k.slice(d.length + 1)) };
+  const phone = createBridge({ files, shareFile: async (...a) => { sent.push(a); } }, { version: '1.0.0', checkUpdates: false });
+  const saved = (await phone.cards.save(newCard('dusk', { name: 'Ana' }, ''))).value;
+  await phone.share.saveContact(saved.id, 'https://recontowers.com/tapdex/card#c=abc');
+  assert.match(sent[0][3], /https:\/\/recontowers\.com\/tapdex\/card#c=abc/);
+  await phone.share.saveContact(saved.id, 'javascript:alert(1)');
+  assert.ok(!sent[1][3]);
+});

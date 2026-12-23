@@ -31,7 +31,7 @@ Goal: Make a card, flip it, and send it to anyone.
 - [x] Share a QR code of the card
 - [~] Share by text, email or any installed app: the app lists the share targets and you pick. Desktop has copy link and email; Android opens the share sheet (tried on a virtual phone, not a real one)
 - [~] A web page of the floating card with a Save contact button, so a person without TapDex can keep it. Built and tested from disk; it still has to be put on the website
-- [~] A plain contact file (vCard) plus the download link, sent together. Both exist (save the contact file, copy the link); sending them together by one action is not done yet
+- [x] A plain contact file (vCard) plus the card link, sent together: the phone sends both at once, and the contact file carries the link
 - [x] Looks from recon-theme, properly dressing the app's own screens (themes and looks picked in Preferences)
 - [~] Android app and desktop app from the same build. Both are built from the same screens; the Android test APK passes on a virtual phone and still has to be tried on a real one
 

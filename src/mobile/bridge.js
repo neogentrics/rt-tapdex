@@ -80,7 +80,7 @@ async function findUpdate(fetchImpl, current) {
 }
 
 /**
- * phone: { files: {read, write, rename, remove, list}, shareFile(name, {text} | {base64}, title), shareText(text, title),
+ * phone: { files: {read, write, rename, remove, list}, shareFile(name, {text} | {base64}, title, message), shareText(text, title),
  *          copy(text), open(url), pickFile() -> Uint8Array|null, addContact(fields), readLines(picture), cutout(rgba), syncFile: {pick, read, write}, tap: {status, start, stop, openSettings, takeLink, onLink}, fetch }
  * options: { version, checkUpdates: false for the Play build (Google Play updates it) }
  */
@@ -110,7 +110,7 @@ function createBridge(phone, { version, checkUpdates = true } = {}) {
     cards: { list: answer(() => store.list()), get: answer(needCard), save: answer((c) => store.save(c)), remove: answer((id) => store.remove(id)), setMain: answer((id) => store.setMain(id)) },
     settings: { get: answer(() => store.settings()), set: answer((p) => store.setSettings(p)) },
     share: {
-      saveContact: outside(async (id, cardUrl) => { const c = await needCard(id); return share(() => phone.shareFile(vcardFileName(c.person), { text: toVCard(c.person, { cardUrl: isHttps(cardUrl) ? cardUrl : '' }) }, 'Send contact file')); }),
+      saveContact: outside(async (id, cardUrl) => { const c = await needCard(id); const url = isHttps(cardUrl) ? cardUrl : ''; return share(() => phone.shareFile(vcardFileName(c.person), { text: toVCard(c.person, { cardUrl: url }) }, 'Send contact file', url && `Here is my contact card:\n\n${url}`)); }),
       exportCard: outside(async (id) => {
         const c = await needCard(id); const bytes = packCard(c);
         let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
