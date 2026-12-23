@@ -1,8 +1,20 @@
 # Changelog
 
-What changed in each version of RT TapDex. Nothing has been released yet.
+What changed in each version of RT TapDex.
 
-## Unreleased (0.7.0-beta.2)
+## [0.7.0] - 2026-12-23
+
+The first release. Everything from the two test builds, plus the app icon.
+
+### In short
+- **Your cards.** Design them, show them in 3D, share by QR code, message or file.
+- **Your wallet.** Keep other people's cards: scan, photograph, open a file or type them in.
+- **Call and write.** Call, text, email or open a website straight from a card.
+
+### Also new in this version
+- The app has its own icon and start-up picture.
+- Preferences and Help use the window.
+- The Windows installer turns away unsupported Windows before writing anything.
 
 ### Added
 - Wallet: add a card by scanning its QR code (camera or screenshot), from a pasted contact, or from a contact file (.vcf).

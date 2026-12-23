@@ -72,7 +72,9 @@ input[type=text], input[type=email], input[type=tel], input[type=url], select { 
 dialog { border: 1px solid var(--rule-strong); border-radius: 14px; background: var(--page); color: var(--text); padding: 18px; width: min(640px, 92vw); max-height: 88vh; overflow: auto; }
 dialog::backdrop { background: rgba(0,0,0,.55); }
 /* Preferences, Theme and Help use the window: wide, with their groups side by side when there is room. */
-#prefs, #themes, dialog.help { width: min(1100px, 94vw); max-height: 94vh; }
+#themes { width: min(1100px, 94vw); max-height: 94vh; }
+/* Preferences and Help take the window, not a small box in the middle of it. */
+#prefs { width: min(1500px, 94vw); height: 90vh; max-height: 94vh; }
 #prefs[open] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 0 16px; align-content: start; }
 #prefs > h2, #prefs > .row { grid-column: 1 / -1; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

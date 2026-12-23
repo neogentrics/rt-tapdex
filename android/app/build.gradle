@@ -28,8 +28,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // A release build is signed with a key that is never in the repository: its place and password come from the
+    // environment (TAPDEX_KEYSTORE, TAPDEX_KEYSTORE_PASSWORD). Without them the release APK is left unsigned.
+    def keystore = System.getenv('TAPDEX_KEYSTORE')
+    if (keystore) {
+        signingConfigs {
+            release {
+                storeFile file(keystore)
+                storePassword System.getenv('TAPDEX_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('TAPDEX_KEY_ALIAS') ?: 'tapdex'
+                keyPassword System.getenv('TAPDEX_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystore) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
