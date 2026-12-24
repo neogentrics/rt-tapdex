@@ -51,7 +51,7 @@ rmSync(mobile, { recursive: true, force: true });
 mkdirSync(mobile, { recursive: true });
 const page = readFileSync(join(root, 'src/renderer/index.html'), 'utf8');
 // The phone also reads cards inside the window, so it may run the reader's compiled code and its worker (files in the app only).
-const phonePage = page.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'").replace("img-src 'self' data: blob:", "img-src 'self' data: blob:; connect-src 'self' data: https://api.github.com").replace('initial-scale=1', 'initial-scale=1, viewport-fit=cover');
+const phonePage = page.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'").replace("img-src 'self' data: blob:", "img-src 'self' data: blob:; connect-src 'self' data: https://api.github.com https://www.wikidata.org").replace('initial-scale=1', 'initial-scale=1, viewport-fit=cover');
 if (!phonePage.includes('connect-src') || !phonePage.includes('wasm-unsafe-eval') || !phonePage.includes('viewport-fit')) throw new Error('The phone page could not be made from index.html.');
 writeFileSync(join(mobile, 'index.html'), phonePage);
 await build({

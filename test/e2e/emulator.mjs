@@ -76,6 +76,11 @@ assert.match(lines, /Maria Gonzalez/); assert.match(lines, /maria@/); console.lo
 await click('#mode-wallet'); await until(`!!document.querySelector('.wallet-home')`, 'the wallet'); await shot('e7-wallet');
 const id = await js(`window.tapdex.wallet.save({ person: { name: 'Maria Gonzalez', company: 'Lumen', phone: '+1 555 010 4477' }, notes: 'from the test' }, { front: ${PIC} }).then((r) => r.value.id)`);
 assert.equal(await js(`window.tapdex.wallet.get('${id}').then((r) => r.value.front.startsWith('data:image/jpeg'))`), true); console.log('ok a wallet card with its picture is kept by the phone');
+// The company lookup really asks Wikidata from the phone's own web view, only after being turned on.
+await js(`window.tapdex.settings.set({ companyLookup: true })`);
+const looked = await js(`window.tapdex.company.lookUp('Mozilla Foundation').then((r) => r.ok ? r.value.map((c) => c.name + ' ' + c.website).join(' / ') : 'ERROR ' + r.error)`);
+assert.match(looked, /mozilla.*https:/i); console.log(`ok the phone looks a company up on Wikidata: ${looked.slice(0, 100)}`);
+await js(`window.tapdex.settings.set({ companyLookup: false })`);
 const added = await js(`window.tapdex.wallet.toContacts('${id}').then((r) => r.ok ? 'opened' : r.error)`);
 await wait(3000);
 if (added === 'opened') { const top = front(); assert.ok(!top.startsWith(ID), `no contact screen: ${top}`); console.log(`ok the new-contact screen opens (${top})`); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500); }
