@@ -14,7 +14,6 @@ const same = (a, b) => {
 /** local: what src/shared/syncside.js gives, {cards, wallet} each with all, get, put and remove. */
 function nearbyRecords(local) {
   const sides = { card: local.cards, wallet: local.wallet };
-  const names = new Map();
   // Keys come from the other device: only "card/<id>" and "wallet/<id>" are ever touched.
   const split = (key) => {
     const [kind, id, more] = String(key).split('/');
@@ -23,19 +22,18 @@ function nearbyRecords(local) {
   };
   const read = async (key) => { const [side, id] = split(key); return (await side.get(id)) ?? null; };
 
+  // What a person would call a record; the other device shows it.
+  const nameOf = (kind, data) => `${kind === 'wallet' ? 'Wallet' : 'My card'}: ${data.person?.name || data.label || 'unnamed'}`;
+
+  // A large sync arrives in several commits. No card or wallet entry depends on another, so each stands alone.
   return {
     ignore: IGNORE,
-    // The other device sends only fingerprints until a record is copied, so a card new from there has no name yet.
-    label(key) { return `${key.startsWith('wallet/') ? 'Wallet' : 'My card'}: ${names.get(key) || 'one from the other device'}`; },
+    label(key) { return key.startsWith('wallet/') ? 'A wallet entry' : 'A card'; },   // only for a record with no name
     records: {
       async list() {
         const all = [];
         for (const [kind, side] of Object.entries(sides)) {
-          for (const data of await side.all()) {
-            const key = `${kind}/${data.id}`;
-            names.set(key, data.person?.name || data.label || '');
-            all.push({ key, data, mtime: data.updated || 0 });
-          }
+          for (const data of await side.all()) all.push({ key: `${kind}/${data.id}`, data, mtime: data.updated || 0, name: nameOf(kind, data) });
         }
         return summarize(all, { ignore: IGNORE });
       },
@@ -43,7 +41,7 @@ function nearbyRecords(local) {
         const out = {};
         for (const key of keys) {
           const data = await read(key);
-          if (data) { out[key] = data; names.set(key, data.person?.name || data.label || ''); }
+          if (data) out[key] = data;
         }
         return out;
       },

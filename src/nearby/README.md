@@ -19,6 +19,5 @@ To try it on two computers (made-up cards only):
 
 Then Preferences, Nearby sync, Add a device, on both.
 
-Known limits of the module (v0.5.1): everything to be changed in one sync travels as one message of at most 64 MB, so a
-first sync of a large wallet of photos would fail; and "Keep both" is offered for a card changed on both sides but leaves
-it as it is. A card that is new from the other device is listed without its name.
+Known limits of the module (v0.5.2): a single record over 48 MB is left behind and said so; when a card was changed on
+both sides the person picks one side. Both devices need the same version of the module.

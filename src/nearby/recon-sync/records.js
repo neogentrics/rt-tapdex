@@ -1,9 +1,11 @@
 'use strict';
 // Record-by-record sync for apps that keep a database (docs/records.md). Pure apart from the two adapters:
-//   list()            -> { key: { mtime, fields: { name: hash } } }   (build it with summarize)
+//   list()            -> { key: { mtime, name, fields: { name: hash } } }   (build it with summarize)
+//                        name is what a person would call the record; the other device shows it.
 //   get(keys)         -> { key: data }
 //   commit(changes)   -> [{ key, ok, why }]   changes: [{ key, expect, data }]; data null removes.
 //                        In one transaction, and refuse a record whose fields no longer match `expect`.
+// A sync with much data arrives in several commits of about 8 MB each.
 
 const { sha256 } = require('./sha256.js');
 
@@ -17,10 +19,37 @@ function fieldHashes(data, ignore = []) {
 }
 
 function summarize(records, { ignore = [] } = {}) {
-  return Object.fromEntries(records.map(({ key, data, mtime = 0 }) => [key, { mtime, fields: fieldHashes(data, ignore) }]));
+  return Object.fromEntries(records.map(({ key, data, mtime = 0, name }) => [key, { mtime, name, fields: fieldHashes(data, ignore) }]));
 }
 
 const own = (o, k) => (Object.hasOwn(o, k) ? o[k] : null);
+
+// Record data travels in messages, and one message holds 64 MB (link.js).
+const BATCH = 20;                    // records asked for at once
+const PAGE = 8 * 1024 * 1024;        // about this much data in one message or commit
+const LIMIT = 48 * 1024 * 1024;      // one record larger than this cannot travel
+const size = (value) => new TextEncoder().encode(JSON.stringify(value) ?? '').length;
+const TOO_LARGE = 'too large to sync';
+
+// As many of these records as fit in one message: the rest are asked for again.
+function fitting(data, keys) {
+  const some = [];
+  const rest = [];
+  const big = [];
+  let total = 0;
+  for (const key of keys) {
+    const record = own(data, key);
+    if (record === null) continue;
+    const bytes = size(record);
+    if (bytes > LIMIT) big.push(key);
+    else if (total && total + bytes > PAGE) rest.push(key);
+    else { some.push([key, record]); total += bytes; }
+  }
+  return { data: Object.fromEntries(some), rest, big };
+}
+
+// The other device hands over what fits (remote.getSome); an app's own adapter gives all it is asked for.
+const fetchSome = async (side, keys) => (side.getSome ? side.getSome(keys) : { data: await side.get(keys), rest: [], big: [] });
 const names = (...objects) => [...new Set(objects.flatMap((o) => Object.keys(o || {})))];
 const sameFields = (a, b) => names(a, b).every((k) => own(a, k) === own(b, k));
 
@@ -30,7 +59,8 @@ function planRecords(here, there, base = {}) {
     const h = own(here, key)?.fields ?? null;
     const t = own(there, key)?.fields ?? null;
     const b = own(base, key);
-    const item = { key, here: h, there: t, send: [], receive: [], clash: [] };
+    const name = own(here, key)?.name ?? own(there, key)?.name;
+    const item = { key, name, here: h, there: t, send: [], receive: [], clash: [] };
     if (!h) item.action = !b ? 'receive' : sameFields(t, b) ? 'deleted-here' : 'both-changed';
     else if (!t) item.action = !b ? 'send' : sameFields(h, b) ? 'deleted-there' : 'both-changed';
     else {
@@ -69,16 +99,22 @@ async function applyRecords(plan, here, there, { choices = {}, base = {}, ignore
     todo.push({ item, choice, deletion });
   }
 
-  const keys = todo.map((t) => t.item.key);
-  const hereData = keys.length ? await here.get(keys) : {};
-  const thereData = keys.length ? await there.get(keys) : {};
-  const toHere = [];
-  const toThere = [];
+  const refused = new Map();
+  const sides = [[here, []], [there, []]];    // changes waiting to be committed
+  let waiting = 0;
+  const commit = async () => {
+    for (const [side, changes] of sides) {
+      if (!changes.length) continue;
+      for (const r of await side.commit(changes.splice(0))) if (!r.ok) refused.set(r.key, r.why || 'could not be saved');
+    }
+    waiting = 0;
+  };
 
-  for (const { item, choice, deletion } of todo) {
+  // What one record becomes, given what each side holds now.
+  const settle = ({ item, choice, deletion }, h, t) => {
     const { key, action } = item;
-    const h = own(hereData, key);
-    const t = own(thereData, key);
+    // Gone since the comparing: saying nothing about it must not be read as "delete it".
+    if ((item.here && h === null) || (item.there && t === null)) return refused.set(key, 'changed since it was compared');
     let result;
     if (deletion) result = choice === 'delete' ? null : h ?? t;
     else if (!item.here || !item.there) {
@@ -90,25 +126,42 @@ async function applyRecords(plan, here, there, { choices = {}, base = {}, ignore
         if (Object.hasOwn(t, f)) result[f] = t[f]; else delete result[f];
       }
     }
+    const bytes = result === null ? 0 : size(result);
+    if (bytes > LIMIT) return refused.set(key, TOO_LARGE);
     const wanted = result === null ? null : fieldHashes(result, ignore);
     const differs = (fields) => (wanted === null ? fields !== null : fields === null || !sameFields(fields, wanted));
-    if (differs(item.here)) toHere.push({ key, expect: item.here, data: result });
-    if (differs(item.there)) toThere.push({ key, expect: item.there, data: result });
+    if (differs(item.here)) sides[0][1].push({ key, expect: item.here, data: result });
+    if (differs(item.there)) sides[1][1].push({ key, expect: item.there, data: result });
     if (wanted !== null) next.set(key, wanted);
-  }
+    waiting += bytes;
+  };
 
-  const refused = new Map();
-  for (const [side, changes] of [[here, toHere], [there, toThere]]) {
-    if (!changes.length) continue;
-    for (const r of await side.commit(changes)) if (!r.ok) refused.set(r.key, r.why || 'could not be saved');
+  const queue = new Map(todo.map((t) => [t.item.key, t]));
+  while (queue.size) {
+    const asked = [...queue.keys()].slice(0, BATCH);
+    const theirs = await fetchSome(there, asked);
+    const mine = await fetchSome(here, asked.filter((k) => !theirs.rest.includes(k) && !theirs.big.includes(k)));
+    const later = new Set([...theirs.rest, ...mine.rest]);
+    const big = new Set([...theirs.big, ...mine.big]);
+    const now = asked.filter((k) => !later.has(k));
+    if (!now.length) throw new Error('the other device sent something unexpected');
+    for (const key of now) {
+      const work = queue.get(key);
+      queue.delete(key);
+      if (big.has(key)) refused.set(key, TOO_LARGE);
+      else settle(work, own(mine.data, key), own(theirs.data, key));
+      if (waiting >= PAGE) await commit();
+    }
   }
+  await commit();
+
   for (const [key, why] of refused) {
     next.delete(key);
     keepBase(key);
     left.push({ key, why });
   }
-  const done = keys.filter((k) => !refused.has(k));
+  const done = todo.map((t) => t.item.key).filter((k) => !refused.has(k));
   return { done, left, base: Object.fromEntries(next) };
 }
 
-module.exports = { fieldHashes, summarize, planRecords, applyRecords };
+module.exports = { fieldHashes, summarize, planRecords, applyRecords, fitting };

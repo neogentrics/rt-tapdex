@@ -33,6 +33,8 @@ const sessions = ({ link, folders }) => function createSync({ me, app, store, fi
 
   const keepSaved = () => store.save(saved);
   const peer = (id) => (Object.hasOwn(saved.peers, id) ? saved.peers[id] : null);
+  // A record only the other device has is known here by the name it gives: text, and not to be trusted.
+  const titled = (row) => String(row.name ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').slice(0, 80) || String(label(row.key));
   const nameOf = (id) => peer(id)?.name || 'the other device';
 
   function state() {
@@ -66,8 +68,10 @@ const sessions = ({ link, folders }) => function createSync({ me, app, store, fi
   function confirm(code, name) {
     view.code = { code, name };
     view.busy = null;
+    // Waiting before the app hears of the code, so an answer given at once is taken.
+    const said = new Promise((resolve) => { answer = resolve; });
     changed();
-    return new Promise((resolve) => { answer = resolve; });
+    return said;
   }
 
   async function announce() {
@@ -277,7 +281,7 @@ const sessions = ({ link, folders }) => function createSync({ me, app, store, fi
       }
       if (records) {
         rows = planRecords(await records.list(), await there.list(), base.records);
-        for (const i of rows) if (i.action !== 'same') items.push({ kind: 'record', key: i.key, label: String(label(i.key)), action: i.action });
+        for (const i of rows) if (i.action !== 'same') items.push({ kind: 'record', key: i.key, label: titled(i), action: i.action });
       }
       if (dropped()) return stop();
       current = { id, socket, there, base, files, rows };
@@ -315,7 +319,7 @@ const sessions = ({ link, folders }) => function createSync({ me, app, store, fi
         const r = await applyRecords(job.rows, records, job.there, { base: job.base.records, choices: pick('record'), ignore });
         base.records = r.base;
         done += r.done.length;
-        left.push(...r.left.map((l) => ({ label: String(label(l.key)), why: l.why })));
+        left.push(...r.left.map((l) => ({ label: titled(job.rows.find((row) => row.key === l.key)), why: l.why })));
       }
       if (!live.has(job.socket)) throw new Error(`it was ended on this ${self}`);
       saved.base[job.id] = base;

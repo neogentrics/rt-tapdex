@@ -55,7 +55,7 @@ function device(net, name) {
   d.sync = createSync({
     me: { id: name.repeat(32), name }, app: 'tapdex', records, label, ignore, finder: net, address: { host: '127.0.0.1' },
     store: { load: () => kept, save: (x) => { kept = x; } },
-    onChange: (s) => { d.state = s; if (s.code) setImmediate(() => d.sync.act('answerCode', true)); },
+    onChange: (s) => { d.state = s; if (s.code) d.sync.act('answerCode', true); },
   });
   return d;
 }
@@ -87,11 +87,19 @@ test('two devices pair and bring their cards and wallets together, asking about 
 
   const first = await look();
   assert.deepEqual(first.map((i) => i.action).sort(), ['receive', 'send']);
-  assert.ok(first.some((i) => i.label === 'Wallet: Sam Okafor'), first.map((i) => i.label).join(', '));
+  assert.deepEqual(first.map((i) => i.label).sort(), ['My card: Maria Gonzalez', 'Wallet: Sam Okafor'], 'also the one only the other device has');
   await go();
   assert.equal(b.store.get(card.id).person.email, 'maria@example.com');
   assert.equal((await a.wallet.get(entry.id)).front.length, picture.length, 'the picture travels with the entry');
   assert.equal((await look()).length, 0, 'a second look finds nothing to do');
+  await go();
+
+  // More than one message holds: the module sends it in pieces.
+  for (let i = 0; i < 12; i++) await a.wallet.save({ person: { name: `Made Up ${i}` } }, { front: picture });
+  assert.equal((await look()).length, 12);
+  await go();
+  assert.equal((await b.wallet.list()).length, 13, b.state.message);
+  assert.equal((await look()).length, 0);
   await go();
 
   // Both change the same part of one card: the person chooses. B's side of the screen says "here".

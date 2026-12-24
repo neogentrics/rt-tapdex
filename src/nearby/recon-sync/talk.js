@@ -3,6 +3,8 @@
 // the other one only answers, and only about the folder and records its app hands to serve().
 // Nothing from Node here: the phone runs it too.
 
+const { fitting } = require('./records.js');
+
 const isBytes = (value) => value instanceof Uint8Array;
 const FILE_OPS = ['read', 'write', 'remove', 'scan', 'hash'];
 
@@ -39,6 +41,7 @@ async function serve(channel, { side, records, base = {}, remember, onWrite, wai
     }
     try {
       let value = null;
+      let more = {};
       if (op === 'write') await side.write(path, incoming(), options);
       else if (op === 'remove') await side.remove(path, options);
       else if (op === 'scan') value = await side.scan();
@@ -46,11 +49,15 @@ async function serve(channel, { side, records, base = {}, remember, onWrite, wai
       else if (op === 'base') value = base;
       else if (op === 'remember') { base = request.base; await remember?.(base); }
       else if (op === 'list') value = await records.list();
-      else if (op === 'get') value = await records.get(request.keys);
+      else if (op === 'get') {
+        value = await records.get(request.keys);
+        // Asked for in pages, so that no message outgrows the link.
+        if (request.page) ({ data: value, ...more } = fitting(value, request.keys));
+      }
       else if (op === 'commit') value = await records.commit(request.changes);
       else throw new Error('this device does not know how to do that');
       if (op === 'write' || op === 'remove' || op === 'commit') onWrite?.();
-      await channel.send({ ok: true, value });
+      await channel.send({ ok: true, value, ...more });
     } catch (error) {
       // A write that failed early still has bytes on the way: take them off the line first.
       while (!finished) finished = !isBytes(await channel.receive());
@@ -100,6 +107,13 @@ function remote(channel) {
     remember: (base) => ask({ op: 'remember', base }),
     list: () => ask({ op: 'list' }),
     get: (keys) => ask({ op: 'get', keys }),
+    async getSome(keys) {
+      await channel.send({ op: 'get', keys, page: true });
+      const reply = await channel.receive(10 * 60 * 1000);
+      if (reply.error) throw new Error(reply.error);
+      const listed = (v) => (Array.isArray(v) ? v : []);
+      return { data: reply.value, rest: listed(reply.rest), big: listed(reply.big) };
+    },
     commit: (changes) => ask({ op: 'commit', changes }),
     bye: () => ask({ op: 'bye' }),
   };

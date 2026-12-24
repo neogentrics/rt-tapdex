@@ -68,7 +68,10 @@
         li.append(make('strong', item.label), make('span', here(WORDS[item.action] || item.action), { class: 'rs-what' }));
         if (CHOICES[item.action]) {
           const select = make('select', undefined, { id: `rs-${n}`, 'aria-label': `What to do with ${item.label}` });
-          for (const [value, text] of CHOICES[item.action]) select.append(make('option', here(text), { value }));
+          // Two versions of a file can sit side by side; an app's records cannot be doubled from here.
+          for (const [value, text] of CHOICES[item.action]) {
+            if (value !== 'both' || item.kind === 'file') select.append(make('option', here(text), { value }));
+          }
           select.value = kept.choices[key] || '';
           select.addEventListener('change', () => { if (select.value) kept.choices[key] = select.value; else delete kept.choices[key]; });
           li.append(select);
