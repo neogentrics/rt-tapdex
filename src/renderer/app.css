@@ -40,12 +40,17 @@ input[type=text], input[type=email], input[type=tel], input[type=url], select { 
 .group { border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
 .group legend { padding: 0 6px; color: var(--text-soft); font-size: 13px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Words never sit straight on the backdrop: some themes paint it dark under a light theme's dark words. */
+.screen, .share, .wallet-home, .stage-bar { background: var(--page); color: var(--text); padding: 18px; border-radius: var(--radius); box-shadow: var(--page-shadow); }
+.stage-bar { padding: 8px 12px; }
 .social-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; margin-bottom: 6px; }
 .bad { color: var(--del-text); font-size: 12px; }
 .hint { color: var(--text-soft); font-size: 13px; margin: 0; }
-.screen { max-width: 1000px; margin: 24px auto; display: flex; flex-direction: column; gap: 14px; }
+.screen { max-width: 1700px; margin: 24px auto; display: flex; flex-direction: column; gap: 14px; }
 .lead { font-size: 17px; margin: 0; }
 .templates { display: flex; gap: 16px; flex-wrap: wrap; }
+/* On a big window the looks to start from sit across it, not in a narrow column. */
+@media (min-width: 761px) { .screen { width: 100%; align-items: center; text-align: center; } .screen .field.wide { width: 100%; text-align: left; } .templates { justify-content: center; } .template canvas { width: clamp(240px, 14.5vw, 300px); height: auto; } }
 .template { display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px; }
 .template canvas { width: 300px; height: 171px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
 .design-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
@@ -66,8 +71,8 @@ input[type=text], input[type=email], input[type=tel], input[type=url], select { 
 .flat-card.flipped { transform: rotateY(180deg); }
 .flat-face { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4%; backface-visibility: hidden; }
 .flat-back { transform: rotateY(180deg); }
-.share { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
-.share-qr { background: var(--page); padding: 14px; border-radius: var(--radius); box-shadow: var(--page-shadow); width: 300px; }
+.share { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; justify-content: center; }
+.share-qr { background: var(--page); padding: 14px; border-radius: var(--radius); box-shadow: var(--page-shadow); width: clamp(300px, min(34vw, 100vh - 220px), 640px); }   /* the code grows with the window: bigger is easier to scan */
 .share-qr svg { width: 100%; height: auto; display: block; }
 .share-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 420px; }
 #toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); background: var(--inverse-bg); color: var(--inverse-fg); padding: 9px 16px; border-radius: 9px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 50; max-width: 80vw; }
@@ -98,8 +103,13 @@ body { padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--
   .card-item canvas { width: 70px; height: 40px; }
   .side-foot { flex-direction: row; flex: none; }
   .side-foot button { white-space: nowrap; }
+  /* The cards slide sideways on their own line; New card and Open card file stay in view under them. */
+  .sidebar { flex-direction: column; align-items: stretch; overflow: visible; }
+  .cards { overflow-x: auto; min-width: 0; }
+  .side-foot button { flex: 1; }
   #main { padding: 10px; min-height: 0; }
   .screen { margin: 0 auto; }
+  .screen, .share, .wallet-home { padding: 10px; }
   .form { padding: 12px; }
   .fields { grid-template-columns: 1fr; }
   .social-row { grid-template-columns: 1fr auto; }
