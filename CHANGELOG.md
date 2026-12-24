@@ -6,6 +6,7 @@ What changed in each version of RT TapDex.
 
 ### In short
 - On a big window the QR code is bigger and easier to scan, and the looks for a new card sit across the screen.
+- On a phone, "Open card file" is no longer pushed off the side of the screen.
 - Headings and hints can be read again in the Sepia, Blue and Red themes.
 - New text and QR codes on a card now land where there is room, not on top of your name or job title.
 
@@ -15,6 +16,7 @@ What changed in each version of RT TapDex.
 
 ### Fixed
 - In the Sepia, Blue and Red themes, words that sat straight on the background ("Send this card", "New card", the wallet's hints) were dark on dark.
+- On a narrow (phone) screen, "Open card file…" was cut off at the right edge.
 - **+ Text** in the designer put the new words on top of the job title.
 
 ## [0.9.1] - 2026-12-24

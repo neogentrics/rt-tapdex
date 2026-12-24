@@ -103,6 +103,10 @@ body { padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--
   .card-item canvas { width: 70px; height: 40px; }
   .side-foot { flex-direction: row; flex: none; }
   .side-foot button { white-space: nowrap; }
+  /* The cards slide sideways on their own line; New card and Open card file stay in view under them. */
+  .sidebar { flex-direction: column; align-items: stretch; overflow: visible; }
+  .cards { overflow-x: auto; min-width: 0; }
+  .side-foot button { flex: 1; }
   #main { padding: 10px; min-height: 0; }
   .screen { margin: 0 auto; }
   .screen, .share, .wallet-home { padding: 10px; }
