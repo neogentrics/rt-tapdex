@@ -10,7 +10,6 @@ import { guardForms } from '../main/core/close-guard/forms.js';
 import { loadPicture, toDataUrl } from './picture.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
-import { qrContact, contactText } from '../shared/vcard.js';
 import { newCard, cleanUrl, LINK_FIELDS, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
 import { drawFace, loadPictures } from '../shared/draw.js';
 import { mountPicker, applyChoice, cleanChoice } from '../theme/picker.js';
@@ -27,7 +26,6 @@ const el = (tag, props = {}, ...kids) => {
 };
 const api = async (promise) => { const r = await promise; if (!r.ok) throw new Error(r.error); return r.value; };
 const DEFAULT_PAGE = 'https://recontowers.com/tapdex/card/';
-const PAGE_ONLINE = false;   // turn on when the card page is on the website; until then nothing hands out a link that opens nothing
 const lists = { themes, looks };
 
 // Closing never loses work: every change is saved as it is made, and the window only closes once the last one is on disk.
@@ -43,9 +41,8 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.classList.a
 const fail = (e) => toast(String(e?.message || e));
 
 const pageUrl = () => state.settings.pageUrl || DEFAULT_PAGE;
-const pageLive = () => PAGE_ONLINE || !!state.settings.pageUrl;
 /** What a QR code of the open card holds: its page when there is one, otherwise the contact itself. */
-const qrPayload = () => (pageLive() ? essentialsLink(state.card, pageUrl()) : qrContact(state.card.person));
+const qrPayload = () => essentialsLink(state.card, pageUrl());
 const info = () => ({ person: state.card.person, qrText: (() => { try { return qrPayload(); } catch { return ''; } })() });
 const reduceMotion = () => state.settings.motion === 'simple' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -163,23 +160,19 @@ $('btn-delete').addEventListener('click', async () => {
 // ---------- share ----------
 function drawShare() {
   const c = state.card; const note = $('qr-note'); const qr = $('qr'); qr.replaceChildren();
-  const live = pageLive();
   try {
     const svg = qrSvg(qrPayload(), { dark: '#0b1230', light: '#ffffff' });
     qr.append(document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true));
-    note.textContent = live ? 'Point a phone camera at this to open your card.' : 'Point a phone camera at this to save your contact details.';
+    note.textContent = 'Point a phone camera at this to open your card.';
   } catch { note.textContent = 'This card has too much text for a QR code. Shorten a few fields.'; }
-  $('s-copy').textContent = live ? 'Copy card link' : 'Copy contact details';
-  $('s-copy-full').hidden = !live;
-  const full = live ? linkSize(fullLink(c, pageUrl())) : { risky: false };
+  const full = linkSize(fullLink(c, pageUrl()));
   $('s-size').textContent = full.risky ? `The link with the whole design is ${full.chars} characters long; some message apps cut links that long. The plain card link is shorter.` : '';
-  $('s-page').textContent = live ? '' : 'The web page for card links is not online yet, so the QR code holds your contact details themselves. To send the whole design, use the card file.';
 }
 const copy = async (text, what) => { try { await api(window.tapdex.share.copy(text)); toast(`${what} copied.`); } catch (e) { fail(e); } };
-$('s-copy').addEventListener('click', () => (pageLive() ? copy(essentialsLink(state.card, pageUrl()), 'Card link') : copy(contactText(state.card.person), 'Contact details')));
+$('s-copy').addEventListener('click', () => copy(essentialsLink(state.card, pageUrl()), 'Card link'));
 $('s-copy-full').addEventListener('click', () => copy(fullLink(state.card, pageUrl()), 'Link with the whole design'));
-$('s-email').addEventListener('click', () => api(window.tapdex.share.email(pageLive() ? fullLink(state.card, pageUrl()) : contactText(state.card.person), state.card.person.name)).catch(fail));
-const cardLink = () => (pageLive() ? essentialsLink(state.card, pageUrl()) : '');
+$('s-email').addEventListener('click', () => api(window.tapdex.share.email(fullLink(state.card, pageUrl()), state.card.person.name)).catch(fail));
+const cardLink = () => essentialsLink(state.card, pageUrl());
 $('s-vcard').addEventListener('click', async () => { try { await flushSave(); const r = await api(window.tapdex.share.saveContact(state.card.id, cardLink())); if (r.saved) toast('Contact file saved.'); } catch (e) { fail(e); } });
 $('s-export').addEventListener('click', async () => { try { await flushSave(); const r = await api(window.tapdex.share.exportCard(state.card.id)); if (r.saved) toast('Card file saved.'); } catch (e) { fail(e); } });
 
@@ -286,7 +279,7 @@ $('mode-wallet').addEventListener('click', () => setMode('wallet').catch(fail));
 // A card or contact from outside is offered first, and kept only when asked.
 const offer = createOffer({ toast, fail, keep: async (found) => { await setMode('wallet'); await wallet.addArrived(found); } });
 // Tap to share, and cards that arrive by tap or link (phones only).
-setUpTap({ toast, fail, offer, pageLive: () => pageLive(), shareLink: async () => { await flushSave(); return essentialsLink(state.card, pageUrl()); } });
+setUpTap({ toast, fail, offer, shareLink: async () => { await flushSave(); return essentialsLink(state.card, pageUrl()); } });
 // A .rtcard or .vcf file opened with TapDex from outside it.
 const takeFile = async () => { const found = await api(window.tapdex.incoming.take()); if (found) offer(found); };
 window.tapdex.incoming?.onFile(() => takeFile().catch(fail));

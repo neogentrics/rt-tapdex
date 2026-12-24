@@ -39,14 +39,22 @@ const front = () => adb('shell', 'dumpsys', 'activity', 'activities').match(/(?:
 adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1');     // the test phone's Bluetooth crashes when offered a file; its crash box would eat the Back key
 adb('shell', 'pm', 'clear', ID);
 await open();
-await until(`document.body.dataset.state === 'ready'`, 'the app starting'); assert.equal(await js('window.tapdex.platform'), 'android'); await shot('e1-welcome'); console.log('ok 1 the app starts');
+await until(`document.body?.dataset.state === 'ready'`, 'the app starting'); assert.equal(await js('window.tapdex.platform'), 'android'); await shot('e1-welcome'); console.log('ok 1 the app starts');
 await type('#welcome-name', 'Ana Rivera'); await click('#welcome-templates button'); await until(`!!document.querySelector('#f-name')`, 'the new card'); await type('#f-phone', '+1 555 0142'); await wait(1500);
 assert.equal(await js(`window.tapdex.cards.list().then(r => r.value.length)`), 1); console.log('ok 2 a card is made and saved with the phone\'s own storage');
 await click('#tab-show'); await until(`!!document.querySelector('#stage canvas, #stage .flat-stage')`, 'the floating card'); console.log(`ok 3 the card is shown (${await js(`document.querySelector('#stage .flat-stage') ? 'flat' : '3D'`)})`); await shot('e3-show');
 adb('shell', 'am', 'force-stop', ID); await open(); await until(`!!document.querySelector('#f-name') && document.querySelector('#f-name').value === 'Ana Rivera'`, 'the card coming back');
 assert.equal(await js(`document.querySelector('#f-phone').value`), '+1 555 0142'); console.log('ok 4 the card is still there after the app is killed and reopened');
+// What is new: not on a first run (nothing was in the way above), once when an older version was seen last, and Back closes it.
+const news = () => js(`document.querySelector('dialog[open]')?.innerText ?? ''`);
+assert.equal(await news(), ''); await js(`window.tapdex.settings.set({ seenVersion: '0.7.0' })`);
+adb('shell', 'am', 'force-stop', ID); await open();
+await until(`(document.querySelector('dialog[open]')?.innerText ?? '').includes('What’s new in')`, 'the what is new window'); await shot('e4-new');
+for (let i = 0; i < 3 && (await news()); i++) { adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(2000); }
+assert.equal(await news(), ''); assert.ok(front().startsWith(ID), `Back left the app; in front: ${front()}`);
+console.log('ok the what is new window shows once after an update and Back closes it');
 await click('#tab-share'); await until(`!!document.querySelector('#qr svg')`, 'the QR code'); await shot('e5-share'); console.log('ok 5 the share tab has a QR code');
-for (const [button, what] of [['#s-vcard', 'contact file'], ['#s-export', 'card file'], ['#s-email', 'contact details as text']]) {
+for (const [button, what] of [['#s-vcard', 'contact file'], ['#s-export', 'card file'], ['#s-email', 'card link as text']]) {
   // The system's log says whether the share screen was asked for. (On the cut-down test phone the only place to send a file is
   // Bluetooth, which crashes there, so the screen can close again at once.)
   adb('logcat', '-c'); await click(button); let asked = false;
@@ -57,7 +65,7 @@ for (const [button, what] of [['#s-vcard', 'contact file'], ['#s-export', 'card 
   for (let i = 0; i < 8 && !front().startsWith(ID); i++) { adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(4000); }
   assert.ok(front().startsWith(ID), `did not come back to the app; in front: ${front()}`);
 }
-await click('#s-copy'); await until(`document.querySelector('#toast').textContent === 'Contact details copied.'`, 'the copy message'); console.log('ok the contact details are copied');
+await click('#s-copy'); await until(`document.querySelector('#toast').textContent === 'Card link copied.'`, 'the copy message'); console.log('ok the card link is copied');
 await click('#btn-prefs'); await until(`document.querySelector('#prefs').open`, 'preferences'); await shot('e6-prefs'); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(1500);
 assert.equal(await js(`document.querySelector('#prefs').open`), false); assert.ok(front().startsWith(ID)); console.log('ok Back closes Preferences and stays in the app');
 // The wallet: the phone's own web view reads a card picture, and "save to contacts" goes through the app's native part.
@@ -139,13 +147,13 @@ if (/no file screen/.test(toast)) { assert.ok(front().startsWith(ID)); console.l
 else {
   assert.ok(await tapText(/^save$/i), `no Save button on the file screen (${front()}; the app says "${toast}")`);
   await until(`/Last synced/.test(document.querySelector('#sync-box').innerText)`, 'the first sync'); console.log('ok sync makes its file on the place chosen on Android\'s file screen');
-  adb('shell', 'am', 'force-stop', ID); ws.close(); await open(); await until(`document.body.dataset.state === 'ready'`, 'the app again');
+  adb('shell', 'am', 'force-stop', ID); ws.close(); await open(); await until(`document.body?.dataset.state === 'ready'`, 'the app again');
   await phoneSync(); console.log('ok after a restart the app can still open the sync file');
 }
 // Large system text reaches the screens without any setting in the app.
 await js(`document.querySelectorAll('dialog[open]').forEach((d) => d.close())`);
 const width = () => js(`(() => { const s = document.createElement('span'); s.textContent = 'Measure this line'; s.style.cssText = 'font:16px sans-serif;position:absolute;white-space:nowrap'; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; })()`);
-const normal = await width(); adb('shell', 'settings', 'put', 'system', 'font_scale', '1.3'); adb('shell', 'am', 'force-stop', ID); ws.close(); await open(); await until(`document.body.dataset.state === 'ready'`, 'the app with large text');
+const normal = await width(); adb('shell', 'settings', 'put', 'system', 'font_scale', '1.3'); adb('shell', 'am', 'force-stop', ID); ws.close(); await open(); await until(`document.body?.dataset.state === 'ready'`, 'the app with large text');
 const large = await width(); console.log(`${large > normal * 1.15 ? 'ok' : '--'} large system text: a line goes from ${Math.round(normal)} to ${Math.round(large)} px`); await shot('e9-large'); adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0');
 console.log(`window errors: ${errors.length ? errors.join(' | ') : 'none'}`);
 ws.close(); process.exit(0);

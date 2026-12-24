@@ -41,8 +41,8 @@ async function start(extra = []) {
   // Share every way
   await win.click('#tab-share'); await win.waitForSelector('#qr svg');
   const myQr = out('my-qr.png'); await win.locator('#qr svg').screenshot({ path: myQr });
-  await win.click('#s-copy'); await toastSays(/Contact details copied/); assert.match(await clip(), /Ana Rivera[\s\S]*ana@example\.com/);
-  await win.click('#s-email'); await win.waitForTimeout(300); assert.match((await opened()).at(-1), /^mailto:\?subject=.*555/);
+  await win.click('#s-copy'); await toastSays(/Card link copied/); assert.ok((await clip()).startsWith('https://recontowers.com/tapdex/card/#c='), await clip());
+  await win.click('#s-email'); await win.waitForTimeout(300); assert.match((await opened()).at(-1), /^mailto:\?subject=.*tapdex%2Fcard%2F%23d%3D/);
   await saveAs(out('ana.vcf')); await win.click('#s-vcard'); await toastSays(/Contact file saved/); assert.match(fs.readFileSync(out('ana.vcf'), 'utf8'), /FN:Ana Rivera/);
   await saveAs(out('ana.rtcard')); await win.click('#s-export'); await toastSays(/Card file saved/); assert.ok(fs.statSync(out('ana.rtcard')).size > 100);
   log('copy, email, contact file and card file all give the card away');

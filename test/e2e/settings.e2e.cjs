@@ -57,15 +57,16 @@ const shareWords = async () => { await win.click('#tab-share'); await win.waitFo
   assert.equal(await stageKind(), '3D'); log('Esc with a changed choice asks, and throwing away leaves things as they were');
 
   // card page address
-  let s = await shareWords(); assert.deepEqual(s, { copy: 'Copy contact details', full: false });
+  let s = await shareWords(); assert.deepEqual(s, { copy: 'Copy card link', full: true });
+  const copied = async () => { await win.click('#s-copy'); await win.waitForTimeout(400); return app.evaluate(({ clipboard }) => clipboard.readText()); };
+  assert.ok((await copied()).startsWith('https://recontowers.com/tapdex/card/#c='), 'with nothing set, links go to the Recon Towers page');
   await prefs(); await win.fill('#p-page', 'http://insecure.example'); await done();
   assert.ok(await win.evaluate(() => document.querySelector('#prefs').open), 'an address without https is refused and Preferences stays');
   await win.fill('#p-page', 'https://cards.example/me/'); await done();
   s = await shareWords(); assert.deepEqual(s, { copy: 'Copy card link', full: true });
-  await win.click('#s-copy'); await win.waitForTimeout(400);
-  const link = await app.evaluate(({ clipboard }) => clipboard.readText()); assert.ok(link.startsWith('https://cards.example/me/#'), link.slice(0, 60));
+  const link = await copied(); assert.ok(link.startsWith('https://cards.example/me/#'), link.slice(0, 60));
   await restart(); s = await shareWords(); assert.equal(s.copy, 'Copy card link');
-  await prefs(); await win.fill('#p-page', ''); await done(); assert.equal((await shareWords()).copy, 'Copy contact details');
+  await prefs(); await win.fill('#p-page', ''); await done(); await shareWords(); assert.ok((await copied()).startsWith('https://recontowers.com/tapdex/card/#c='));
   log('your own card page address is used in links, stays after a restart, and can be cleared');
 
   // every theme and every look

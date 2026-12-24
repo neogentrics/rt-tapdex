@@ -44,20 +44,6 @@ function toVCard(person, { cardUrl = '', note = '', photo = '' } = {}) {
 /** A safe file name for the contact file. */
 const vcardFileName = (person) => `${String(person?.name || 'contact').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'contact'}.vcf`;
 
-/** The contact itself, for a QR code: any phone camera offers to save it, with no web page. The long extras go if the code would get too fine. */
-function qrContact(person) {
-  const full = toVCard(person);
-  if (new TextEncoder().encode(full).length <= 900) return full;
-  const p = person ?? {};
-  return toVCard({ name: p.name, company: p.company, title: p.title, phone: p.phone, email: p.email, website: p.website });
-}
-
-/** The contact as plain lines, for a message or an email. */
-function contactText(person) {
-  const p = person ?? {};
-  return [p.name, p.title, p.company, p.phone, p.email, p.website, p.portfolio, p.video, p.location, ...(p.social ?? []).filter((s) => s.url).map((s) => `${s.kind}: ${s.url}`)].filter(Boolean).join('\n');
-}
-
 // ---------- reading a contact that came from outside (a .vcf file, or a QR code made by another app) ----------
 const unesc = (v) => v.replace(/\\([\\;,nN])/g, (_, c) => (c === 'n' || c === 'N' ? '\n' : c));
 const parts = (v) => v.split(/(?<!\\);/).map((x) => unesc(x).trim());
@@ -113,4 +99,4 @@ function checked(person, notes) {
   return { person, notes };
 }
 
-module.exports = { toVCard, vcardFileName, qrContact, contactText, fromVCard };
+module.exports = { toVCard, vcardFileName, fromVCard };
