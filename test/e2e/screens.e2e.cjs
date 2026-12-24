@@ -29,7 +29,9 @@ const zoom = async (percent) => { await win.evaluate((p) => window.tapdex.textSi
 const words = () => win.evaluate(() => {
   const open = [...document.querySelectorAll('dialog[open]')].pop();
   const scope = open || document.body;
-  const rgba = (s) => { const m = s.match(/[\d.]+/g); if (!m) return [0, 0, 0, 0]; const v = m.map(Number); if (s.startsWith('color(')) return [v[0] * 255, v[1] * 255, v[2] * 255, v[3] ?? 1]; return [v[0], v[1], v[2], v[3] ?? 1]; };
+  // Themes use oklch() and friends, so let the browser turn any colour into the pixel it paints.
+  const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgba = (s) => { dot.clearRect(0, 0, 1, 1); dot.fillStyle = s; dot.fillRect(0, 0, 1, 1); const [r, g, b, a] = dot.getImageData(0, 0, 1, 1).data; return [r, g, b, a / 255]; };
   const name = (el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}`;
   const out = [];
   const add = (el, rects, text) => {
@@ -55,7 +57,7 @@ const words = () => win.evaluate(() => {
     const range = document.createRange(); range.selectNodeContents(n);
     add(el, [...range.getClientRects()], text);
   }
-  for (const el of scope.querySelectorAll('input:not([type=checkbox]):not([type=file]), textarea, select')) {
+  for (const el of scope.querySelectorAll('input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=color]), textarea, select')) {
     if (!open && el.closest('dialog')) continue;
     const text = el.tagName === 'SELECT' ? el.selectedOptions[0]?.textContent : el.value;
     if (!text) continue;
@@ -73,11 +75,11 @@ const still = () => win.evaluate(() => {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, quiet, window.__noText];
 });
 const noText = (on) => win.evaluate((v) => new Promise((done) => { window.__noText.disabled = !v; requestAnimationFrame(() => requestAnimationFrame(done)); }), on);
-const wear = (theme, tone, look) => win.evaluate(([t, n, l]) => new Promise((done) => { const d = document.documentElement.dataset; d.theme = t; d.tone = n; d.surface = l; requestAnimationFrame(() => requestAnimationFrame(done)); }), [theme, tone, look]);
+const wear = (theme, tone, look) => win.evaluate(([t, n, l]) => new Promise((done) => { const d = document.documentElement.dataset; d.theme = t; d.tone = n; d.surface = l; document.activeElement?.blur(); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 60))); }), [theme, tone, look]);
 
 // What is really behind each piece of text, from a picture taken with the text left out.
 const measure = async (items) => app.evaluate(async ({ BrowserWindow }, [list, cssWidth]) => {
-  const image = await BrowserWindow.getAllWindows()[0].webContents.capturePage();
+  const page = BrowserWindow.getAllWindows()[0].webContents; await page.capturePage(); const image = await page.capturePage();   // the first can be the frame before
   const { width, height } = image.getSize(); const bits = image.toBitmap(); const k = width / cssWidth;
   const lin = (v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
   const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
