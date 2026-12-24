@@ -1,0 +1,29 @@
+{
+  "source": "neogentrics/recon-sync",
+  "tag": "v0.5.1",
+  "commit": "51f755ed2cf3bc35c37c69c1627c039c3e05b8d9",
+  "dependencies": {
+    "bonjour-service": "^1.4.4"
+  },
+  "files": {
+    "src/nearby/recon-sync/addresses.js": "015c85b84e29d7f4aebb735540b4df0fddefca014ac4f315741dfc15be587bcf",
+    "android/app/src/debug/java/com/recontowers/sync/ReconSyncPlugin.java": "6efb40431b81c33a13aea77a457e448afdd283b3e579a0b95cfb2eeb60cf0ee4",
+    "src/nearby/recon-sync/apply.js": "e173d49a9ffb2c179867826e0e9fe663ea3efd6ee3ba402af6d666140b6811fc",
+    "src/nearby/recon-sync/compare.js": "c025254c45edab5354978c3f874226187d6aeb58002ae31ba771ba0aef73af22",
+    "src/nearby/recon-sync/find-core.js": "799670de9440489fd5c8f701660069f271a1b20d2e4106fff49c21fcc77f2276",
+    "src/nearby/recon-sync/find.js": "527832a2aa319f32b69c6544a02eb3cabb51f200dd8ff9f61816d00b14112acb",
+    "src/nearby/recon-sync/folder.js": "957cbf9e266d81980b9cc3e7e0b8be7cf45b8c95089f42d7e5dbf9166f989064",
+    "src/nearby/recon-sync/host.js": "8cce4f73519390a1ee3cdfd306f85873db83b11ff861dbe7b64eb1d8711281be",
+    "src/nearby/recon-sync/link.js": "8a802aa65cec39c5ab3dc6c2465cefeadae977eb0d7a1fc604f3de6e702e00f3",
+    "src/nearby/recon-sync/panel.css": "b2437f6463c7dac6821a5766a0d998f3b2c85821d50f8d7379748471dc7fb22a",
+    "src/nearby/recon-sync/panel.js": "26d801bc556e65860c0848b26fccb4abd7255af08df3525b352af73bdecf4595",
+    "src/nearby/recon-sync/phone-folder.js": "13b5a60fbacf6725f754b6698ea5b31b1e05ab286bf46e8e93c06fa1590fbb7c",
+    "src/nearby/recon-sync/phone-link.js": "1aed284a879a1964d84856700a5a1ee95dd3022fbb38617e2a98068f4967a519",
+    "src/nearby/recon-sync/phone.js": "3b09f54cfa48a173bc8ea5c9be8667f64d5e917a3b9ae5a7ea057fe78d45e0e7",
+    "src/nearby/recon-sync/records.js": "f2fc2616cbb92ba71c4476697565276aaf53a6052d225349875667a0aecda8c9",
+    "src/nearby/recon-sync/remote.js": "c7b19c9726495fd6650c280c27c3b59431522db65c47a906ba156afe6fd585b7",
+    "src/nearby/recon-sync/session.js": "1a913048a9bf77f5ad7a9f66bce4b7d9653426cadc709e7aa991c8246573888f",
+    "src/nearby/recon-sync/sha256.js": "526e4c5f109631c12905c4e1667bb5fa1226edb5f79af0d725d295d599f17dec",
+    "src/nearby/recon-sync/talk.js": "00199befcfc6e9abf091bc9aadfa5cd85ceed75578625e403dfa761202f9911c"
+  }
+}

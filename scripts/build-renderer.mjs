@@ -1,6 +1,6 @@
 // Bundles the window into dist/renderer.
 import { build } from 'esbuild';
-import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -13,6 +13,10 @@ const out = join(root, 'dist', 'renderer');
 const shared = createRequire(import.meta.url)('../src/main/theme/loader.js').readSharedTheme();
 if (shared.state === 'refused') throw new Error(`src/theme is refused: ${shared.reason}. Take the themes in again with "npm run theme:sync -- --tag <version>".`);
 
+// Nearby sync is switched off; a developer's build asks for it (src/nearby/README.md).
+const NEARBY = JSON.stringify(process.env.TAPDEX_NEARBY_SYNC === '1' ? '1' : '');
+const panelStyle = (file) => { if (NEARBY === '"1"') appendFileSync(file, readFileSync(join(root, 'src/nearby/recon-sync/panel.css'))); };
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(root, 'src/renderer/index.html'), join(out, 'index.html'));
@@ -20,8 +24,9 @@ cpSync(join(root, 'src/renderer/index.html'), join(out, 'index.html'));
 await build({
   entryPoints: { app: join(root, 'src/renderer/app.js'), style: join(root, 'src/renderer/style.css') },
   outdir: out, bundle: true, format: 'iife', platform: 'browser', target: ['chrome130'], minify: true, legalComments: 'linked', logLevel: 'warning',
-  loader: { '.json': 'json', '.txt': 'text', '.md': 'text' }, define: { 'process.env.NODE_ENV': '"production"' },
+  loader: { '.json': 'json', '.txt': 'text', '.md': 'text' }, define: { 'process.env.TAPDEX_NEARBY_SYNC': NEARBY, 'process.env.NODE_ENV': '"production"' },
 });
+panelStyle(join(out, 'style.css'));
 
 // The page that opens a shared card (for the website), kept separate from the app.
 const site = join(root, 'dist', 'site', 'card');
@@ -57,8 +62,9 @@ writeFileSync(join(mobile, 'index.html'), phonePage);
 await build({
   entryPoints: { app: join(root, 'src/mobile/entry.js'), style: join(root, 'src/renderer/style.css') },
   outdir: mobile, bundle: true, format: 'iife', platform: 'browser', target: ['chrome120'], minify: true, legalComments: 'linked', logLevel: 'warning',
-  loader: { '.json': 'json', '.txt': 'text', '.md': 'text' }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.TAPDEX_VERSION': JSON.stringify(version), 'process.env.TAPDEX_CHANNEL': JSON.stringify(process.env.TAPDEX_CHANNEL || 'web') },
+  loader: { '.json': 'json', '.txt': 'text', '.md': 'text' }, define: { 'process.env.TAPDEX_NEARBY_SYNC': NEARBY, 'process.env.NODE_ENV': '"production"', 'process.env.TAPDEX_VERSION': JSON.stringify(version), 'process.env.TAPDEX_CHANNEL': JSON.stringify(process.env.TAPDEX_CHANNEL || 'web') },
 });
+panelStyle(join(mobile, 'style.css'));
 
 // The text reader's files for the phone. The language data is unpacked here: Android's build tools rename .gz files.
 const ocr = join(mobile, 'ocr');

@@ -10,6 +10,7 @@ const { compareVersions } = require('../main/core/updater/version');
 const { due } = require('../main/core/whats-new-notes/notes');
 const { createWallet } = require('../shared/walletstore');
 const { createPhoneSync } = require('./sync');
+const { localSide } = require('../shared/syncside');
 
 const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16, seenVersion: 40, companyLookup: 5 };
 const RELEASES_API = 'https://api.github.com/repos/neogentrics/rt-tapdex-releases/releases/latest';
@@ -96,6 +97,7 @@ function createBridge(phone, { version, changelog = '', checkUpdates = true } = 
   // Read at once, before anything is written: no settings and an empty wallet means a first run, not an update.
   const firstRun = Promise.all([store.settings(), wallet.list()]).then(([s, cards]) => !Object.keys(s).length && !cards.length, () => false);
   const syncer = phone.syncFile && createPhoneSync({ store, wallet, files: phone.files, syncFile: phone.syncFile });
+  const nearby = phone.nearby && phone.nearby(localSide(store, wallet), phone.files);   // developer builds only
   const needCard = async (id) => { const c = await store.get(id); if (!c) throw new Error('That card is not here.'); return c; };
   // The share sheet stays open as long as the person likes, so it is not waited for inside the queue.
   const share = async (job) => { try { await job(); } catch (e) { if (!/cancel|abort/i.test(String(e?.message || e))) throw e; } return { saved: false }; };
@@ -165,6 +167,7 @@ function createBridge(phone, { version, changelog = '', checkUpdates = true } = 
       takeLink: outside(() => phone.tap.takeLink()), onLink: (fn) => phone.tap.onLink(fn),
     },
     sync: syncer && { status: outside(() => syncer.status()), now: outside(() => syncer.now()), setup: outside((o) => syncer.setup(o)), unlockWith: outside((w) => syncer.unlockWith(w)), off: outside(() => syncer.off()) },
+    nearby: nearby && { act: outside(nearby.act), onState: nearby.onState, onSynced: nearby.onSynced, onFlush: nearby.onFlush },
     openExternal: outside((url) => { if (!isOpenable(url)) throw new Error('That link cannot be opened.'); phone.open(url); }),
     textSize: (percent) => { if ([100, 115, 130, 150].includes(percent)) phone.textSize?.(percent); },
     incoming: phone.takeFile && { take: outside(async () => { const bytes = await phone.takeFile(); return bytes ? readIncomingFile(bytes) : null; }), onFile: (fn) => phone.onFile(fn) },

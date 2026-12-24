@@ -304,20 +304,20 @@ $('btn-photo-file').addEventListener('click', () => fromPhoto(false).catch(fail)
 $('btn-photo-camera').addEventListener('click', () => fromPhoto(true).catch(fail));
 
 // Sync, and reloading what is on screen when something came in from another device.
-setUpSync({
-  toast, fail, forms,
-  flush: async () => { if (state.saveTimer) await flushSave(); await wallet.flush(); },
-  reload: async () => {
-    state.settings = await api(window.tapdex.settings.get());
-    if (state.card) {
-      const id = state.card.id;
-      const fresh = await api(window.tapdex.cards.get(id)).catch(() => null);
-      if (!fresh) { state.card = null; if (mode === 'mine') await start(); else state.list = []; }
-      else { state.card = fresh; await loadList(id); fillDetails(); state.designer?.reset(); refreshViews(); }
-    } else if ((await api(window.tapdex.cards.list())).length && mode === 'mine') await start(); else await loadList();
-    if (mode === 'wallet') await wallet.show();
-  },
-});
+const flushAll = async () => { if (state.saveTimer) await flushSave(); await wallet.flush(); };
+const reloadAll = async () => {
+  state.settings = await api(window.tapdex.settings.get());
+  if (state.card) {
+    const id = state.card.id;
+    const fresh = await api(window.tapdex.cards.get(id)).catch(() => null);
+    if (!fresh) { state.card = null; if (mode === 'mine') await start(); else state.list = []; }
+    else { state.card = fresh; await loadList(id); fillDetails(); state.designer?.reset(); refreshViews(); }
+  } else if ((await api(window.tapdex.cards.list())).length && mode === 'mine') await start(); else await loadList();
+  if (mode === 'wallet') await wallet.show();
+};
+setUpSync({ toast, fail, forms, flush: flushAll, reload: reloadAll });
+// Nearby sync: built in only when TAPDEX_NEARBY_SYNC=1 (src/nearby/README.md).
+if (process.env.TAPDEX_NEARBY_SYNC === '1') require('../nearby/screen.js').setUpNearby({ fail, flush: flushAll, reload: reloadAll });
 
 // ---------- help ----------
 const showHelp = setUpHelp({ phone: window.tapdex.platform === 'android' });

@@ -72,6 +72,12 @@ const phone = {
   fetch: (...a) => fetch(...a),
 };
 
+// Nearby sync: built in only when TAPDEX_NEARBY_SYNC=1 (src/nearby/README.md).
+if (process.env.TAPDEX_NEARBY_SYNC === '1') {
+  const { phoneNearby } = require('../nearby/phone.js');
+  phone.nearby = phoneNearby(registerPlugin('ReconSync'), (fn) => App.addListener('appStateChange', ({ isActive }) => fn(isActive)));
+}
+
 const bridge = createBridge(phone, { version: process.env.TAPDEX_VERSION, changelog, checkUpdates: process.env.TAPDEX_CHANNEL !== 'play' });
 window.tapdex = bridge;
 bridge.start();
