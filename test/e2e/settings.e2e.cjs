@@ -42,6 +42,12 @@ const shareWords = async () => { await win.click('#tab-share'); await win.waitFo
   await prefs(); assert.equal(await win.inputValue('#p-size'), '150'); await win.selectOption('#p-size', '100'); await win.waitForTimeout(600); await done();
   assert.ok(Math.abs((await width()) - normal) <= 2); log('text size changes at once, stays after a restart, and goes back');
 
+  // a tick box sits beside its words, on the same line, box first
+  await prefs();
+  const [box, words] = [await win.locator('#p-lookup').boundingBox(), await win.locator('#p-lookup + span, label:has(#p-lookup) span').first().boundingBox()];
+  assert.ok(box.x + box.width <= words.x && Math.abs((box.y + box.height / 2) - (words.y + words.height / 2)) < 8, `tick box ${JSON.stringify(box)} beside ${JSON.stringify(words)}`);
+  await done(); log('the tick box sits beside its words');
+
   // motion
   assert.equal(await stageKind(), '3D');
   await prefs(); await win.selectOption('#p-motion', 'simple'); await done(); assert.equal(await stageKind(), 'flat');
