@@ -98,7 +98,7 @@ Status: being built
 Goal: The same app on iPhone, written so it is ready to test the day the Apple account exists.
 
 - [~] Keep the shared screens free of Android-only assumptions from v0.2 on
-- [ ] iPhone app from the same screens (build needs a Mac and the Apple Developer account)
+- [~] iPhone app from the same screens. The project and its native parts are written (rt-tapdex#20); a build machine builds it for a simulator. A real iPhone needs the Apple Developer account
 - [ ] Share by QR code, share sheet and link; receive a card from an Android tap by reading it
 - [ ] Camera scan, wallet, search and save to contacts on iPhone
 - [ ] Sync through Google Drive or Dropbox on iPhone too
@@ -109,7 +109,7 @@ Status: being built
 Goal: Something to put on the store and the website.
 
 - [ ] Google Play release, after the required closed test
-- [x] Downloads from the website for Windows, macOS, Linux (AppImage, .deb and a Fedora .rpm) and an Android file. 0.8.0 published 2026-12-23; unsigned on Windows and Mac
+- [x] Downloads from the website for Windows, macOS, Linux (AppImage, .deb and a Fedora .rpm) and an Android file. 0.9.0 published 2026-12-23; unsigned on Windows and Mac
 - [~] Supported Windows is 10 22H2 (build 19045) or later, no server editions; the installer checks it with the shared check (owner rule, 2026-12-22; needed before the first desktop release). Added from recon-core v0.8.0; the portable file turns an older Windows away, the installer has not been run
 - [x] Nothing to install by hand (owner rule, 2026-12-22): a native Fedora build, and an AppImage that starts without libfuse2; tried on clean systems, Fedora included. AppImage and .rpm both open on a clean Fedora 45 virtual machine
 - [~] Auto-update exactly like RT Markdown Reader (owner rule, 2026-12-19): checks on start and every 6 hours, downloads in the background, and installs on restart. Linux AppImage proven from 0.7.0 to 0.8.0; the Windows installed app not yet tried
@@ -128,9 +128,9 @@ Goal: Something to put on the store and the website.
 Status: planned
 Goal: Know more about the company on a card, when you ask.
 
-- [ ] Optional "look up this company", off until you turn it on
-- [ ] Sends only the company name, shows what it sends first
-- [ ] Source with a licence we can use, shown with its credit
+- [x] Optional "look up this company", off until you turn it on. In 0.9.0 on computers and Android
+- [x] Sends only the company name, shows what it sends first. In 0.9.0
+- [x] Source with a licence we can use, shown with its credit. Wikidata (public domain, CC0). In 0.9.0
 
 ## v1.2 | Sync on your own network
 Status: planned
@@ -205,3 +205,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-23 Owner: publish desktop and Android. The Android release signing key was made (kept outside the repository) and 0.7.0 includes the signed app.
 - 2026-12-23 Card web page and privacy page put on the website; 0.8.0 (being built) turns card links on, adds the "What's new" window, and asks before dropping a changed motion choice.
 - 2026-12-23 0.8.0 released: card links, the "What's new" window, and a settings fix. Upgrades from 0.7.0 tried on Linux (AppImage) and a virtual Android phone. Not tried on a real phone.
+- 2026-12-23 0.9.0 released: optional company lookup, and Android now says when it has no file screen for sync. iPhone app started (rt-tapdex#20). Not tried on a real phone.
