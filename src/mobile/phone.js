@@ -3,7 +3,7 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Clipboard } from '@capacitor/clipboard';
 import { App } from '@capacitor/app';
-import { registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { createBridge } from './bridge.js';
 import changelog from '../../CHANGELOG.md';
 import { readLines } from './reader.js';
@@ -13,6 +13,36 @@ const Contacts = registerPlugin('Contacts');
 const SyncFile = registerPlugin('SyncFile');
 const toBase64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const Tap = registerPlugin('Tap', { web: () => ({ status: async () => ({ able: false, on: false }), takeLink: async () => ({ url: '' }), stop: async () => {}, addListener: async () => ({}) }) });
+
+const platform = Capacitor.getPlatform() === 'ios' ? 'ios' : 'android';
+const ios = platform === 'ios';
+
+// iPhone: whatever is opened with TapDex arrives as an address: a card or contact file, or a card link.
+function openedOnIphone() {
+  const waiting = { file: '', link: '' };
+  const tell = { file: () => {}, link: () => {} };
+  App.addListener('appUrlOpen', ({ url }) => {
+    const kind = url.startsWith('file:') ? 'file' : 'link';
+    waiting[kind] = url; tell[kind]();
+  });
+  const take = (kind) => { const url = waiting[kind]; waiting[kind] = ''; return url; };
+  return {
+    async takeFile() {
+      const path = take('file');
+      if (!path) return null;
+      if ((await Filesystem.stat({ path })).size > 30 * 1024 * 1024) throw new Error('That file is too big to be a card.');
+      const { data } = await Filesystem.readFile({ path });
+      try { await Filesystem.deleteFile({ path }); } catch { /* it was only the phone's copy */ }
+      return Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    },
+    onFile: (fn) => { tell.file = fn; },
+    // An iPhone cannot pretend to be a card, so there is nothing to send by tap.
+    tap: {
+      status: async () => ({ able: false, on: false }), start: async () => {}, stop: async () => {}, openSettings: async () => {},
+      takeLink: async () => take('link'), onLink: (fn) => { tell.link = fn; },
+    },
+  };
+}
 
 const DATA = Directory.Data;
 const files = {
@@ -27,6 +57,7 @@ const files = {
 };
 
 const phone = {
+  platform,
   files,
   async shareFile(name, body, title, text) {
     const { uri } = await Filesystem.writeFile({ path: `share/${name}`, directory: Directory.Cache, recursive: true, ...(body.base64 ? { data: body.base64 } : { data: body.text, encoding: Encoding.UTF8 }) });
@@ -71,8 +102,9 @@ const phone = {
   },
   fetch: (...a) => fetch(...a),
 };
+if (ios) Object.assign(phone, openedOnIphone());
 
-const bridge = createBridge(phone, { version: process.env.TAPDEX_VERSION, changelog, checkUpdates: process.env.TAPDEX_CHANNEL !== 'play' });
+const bridge = createBridge(phone, { version: process.env.TAPDEX_VERSION, changelog, checkUpdates: !ios && process.env.TAPDEX_CHANNEL !== 'play' });
 window.tapdex = bridge;
 bridge.start();
 

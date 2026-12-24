@@ -17,7 +17,7 @@ const el = (tag, props = {}, ...kids) => {
 };
 const api = async (promise) => { const r = await promise; if (!r.ok) throw new Error(r.error); return r.value; };
 const button = (text, onclick, cls = '') => el('button', { type: 'button', class: cls, text, onclick });
-const onPhone = () => window.tapdex.platform === 'android';
+const onPhone = () => ['android', 'ios'].includes(window.tapdex.platform);
 
 const canvasOf = (w, h) => el('canvas', { width: w, height: h });
 /** A picture file as a canvas no bigger than `max` on its long side, turned the right way up. Redrawing it drops the hidden details. */

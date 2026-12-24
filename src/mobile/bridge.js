@@ -109,7 +109,7 @@ function createBridge(phone, { version, changelog = '', checkUpdates = true } = 
   }
 
   return {
-    platform: 'android',
+    platform: phone.platform || 'android',
     start() { if (!checkUpdates) return null; check(); return setInterval(check, SIX_HOURS); },
     version: answer(() => version),
     whatsNew: answer(async (onStart) => {
