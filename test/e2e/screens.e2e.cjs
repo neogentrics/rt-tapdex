@@ -121,7 +121,7 @@ const layout = () => win.evaluate(() => {
 });
 
 const closeDialogs = async () => { for (let i = 0; i < 3 && await win.evaluate(() => !!document.querySelector('dialog[open]')); i++) { await win.keyboard.press('Escape'); await win.waitForTimeout(300); } };
-const mine = async () => { await closeDialogs(); await win.click('#mode-mine'); };
+const mine = async () => { await closeDialogs(); await win.click('#mode-mine'); if (await win.locator('#welcome-cancel').isVisible()) await win.click('#welcome-cancel'); await win.waitForSelector('#welcome', { state: 'hidden' }); };
 
 const screens = [
   ['details', async () => { await mine(); await win.click('#tab-details'); }],
@@ -163,6 +163,8 @@ const screens = [
     log(`layout at ${w}x${h}, text ${text}%`);
   }
 
+  console.log('\nLAYOUT'); for (const [k, v] of Object.entries(report.layout)) console.log(`${k}\n  ${v.join('\n  ')}`);
+
   // 2. every theme in every look
   await size(1280, 820); await zoom(100);
   const combos = themes.flatMap((t) => looks.map((l) => [t, l]));
@@ -189,7 +191,6 @@ const screens = [
   await app.close();
 
   fs.writeFileSync(path.join(shots, 'report.json'), JSON.stringify(report, null, 1));
-  console.log('\nLAYOUT'); for (const [k, v] of Object.entries(report.layout)) console.log(`${k}\n  ${v.join('\n  ')}`);
   const bad = Object.entries(report.contrast).sort((a, b) => b[1].combos - a[1].combos);
   console.log(`\nHARD TO READ: ${bad.length} pieces`);
   for (const [k, v] of bad.slice(0, 80)) console.log(`${k} — ${v.combos} pairs, worst ${v.worst} (needs ${v.need}); e.g. ${v.where.slice(0, 6).join(' ')}`);
