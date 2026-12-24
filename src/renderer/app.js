@@ -320,8 +320,10 @@ setUpSync({
 });
 
 // ---------- help ----------
-const showHelp = setUpHelp({ phone: window.tapdex.platform === 'android' });
+const onPhone = ['android', 'ios'].includes(window.tapdex.platform);
+const showHelp = setUpHelp({ phone: onPhone });
 api(window.tapdex.version()).then((v) => { $('about-version').textContent = `RT TapDex, version ${v}`; }).catch(() => {});
+if (window.tapdex.platform === 'ios') { $('btn-check').parentElement.hidden = true; $('about-update').textContent = 'Updates come from the App Store.'; }
 $('btn-check').addEventListener('click', async () => {
   const b = $('btn-check'); b.disabled = true; $('about-update').textContent = 'Looking…';
   try {
@@ -366,7 +368,6 @@ async function start() {
   if (window.tapdex.incoming) takeFile().catch(fail);
   window.tapdex.update.status().then((r) => { if (r.ok) notice.update(r.value); });
 }
-const onPhone = window.tapdex.platform === 'android';
 if (onPhone) { $('s-email').textContent = 'Share with an app…'; $('s-vcard').textContent = 'Send contact file (.vcf)…'; $('s-export').textContent = 'Send card file (.rtcard)…'; }
 // A phone can close the app without warning, so save as soon as it leaves the screen.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (state.saveTimer) flushSave(); wallet.flush(); });

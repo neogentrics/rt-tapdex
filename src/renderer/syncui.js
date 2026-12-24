@@ -6,7 +6,7 @@ export function setUpSync({ toast, fail, flush, reload, forms }) {
   const sync = window.tapdex.sync;
   const box = document.getElementById('sync-box');
   if (!sync) { box.hidden = true; return; }
-  const phone = window.tapdex.platform === 'android';
+  const phone = ['android', 'ios'].includes(window.tapdex.platform);
   const line = node('p', '', 'hint'); line.setAttribute('role', 'status');
   const row = node('div', '', 'row');
   box.append(line, row);
