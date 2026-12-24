@@ -36,7 +36,7 @@ function designCanvas(entry, side = 'front', scale = 1) {
   draw(); loadPictures(entry.design).then(draw); return c;
 }
 
-export function createWallet(host, { toast, fail, forms, onChange = () => {} }) {
+export function createWallet(host, { toast, fail, forms, settings = () => ({}), onChange = () => {} }) {
   const view = { list: [], query: '', group: '', tag: '', open: null, timer: 0, edits: 0, saved: 0 };
   const dialog = el('dialog', { class: 'scan', 'aria-label': 'Add a card' });
   document.body.append(dialog);
@@ -120,7 +120,10 @@ export function createWallet(host, { toast, fail, forms, onChange = () => {} }) 
       const web = (v) => (v ? (/^https:/i.test(v) ? v : `https://${v.replace(/^http:\/\//i, '')}`) : '');
       const list = [['Call', number && `tel:${number}`], ['Text', onPhone() && number && `sms:${number}`], ['Email', p.email && `mailto:${p.email.trim()}`], ['Website', web(p.website)], ['Portfolio', web(p.portfolio)], ['Video', web(p.video)]];
       reach.replaceChildren(...list.filter(([, url]) => url && isOpenable(url)).map(([label, url]) => button(label, () => api(window.tapdex.openExternal(url)).catch(fail))));
+      const company = String(p.company ?? '').trim();
+      if (settings().companyLookup === true && company) reach.append(button('Look up this company\u2026', () => lookUpCompany(company).catch(fail)));
     }
+    view.drawReach = drawReach;
     drawReach(); fields.addEventListener('input', drawReach);
     const links = (entry.person.social ?? []).map((s) => el('li', {}, `${s.kind}: `, el('a', { href: s.url, text: s.url, onclick: (ev) => { ev.preventDefault(); window.tapdex.openExternal(s.url); } })));
     detail.append(
@@ -227,6 +230,25 @@ export function createWallet(host, { toast, fail, forms, onChange = () => {} }) 
     });
   }
 
+  // Only after the person agrees, and only the company's name. Nothing that comes back is kept.
+  async function lookUpCompany(company) {
+    const name = company.slice(0, 120);
+    const go = await ask('Look up this company?', `This sends only the company name, \u201c${name}\u201d, to Wikidata (wikidata.org). Nothing else on the card is sent.`, [['Send the name', true], ['Cancel', false]]);
+    if (!go) return;
+    const closeButton = () => el('div', { class: 'row' }, button('Close', () => close(), 'cancel big-btn'));
+    const waiting = el('h2', { text: 'Looking it up\u2026' });
+    dialog.replaceChildren(waiting, closeButton()); dialog.showModal();
+    let found;
+    try { found = await api(window.tapdex.company.lookUp(name)); } catch (e) { if (waiting.isConnected) close(); throw e; }
+    if (!waiting.isConnected) return;             // closed while waiting
+    const go2 = (label, url) => button(label, () => api(window.tapdex.openExternal(url)).catch(fail));
+    dialog.replaceChildren(el('h2', { text: `About \u201c${name}\u201d` }),
+      found.length ? el('ul', { class: 'company-list' }, ...found.map((c) => el('li', {}, el('strong', { text: c.name }), c.about ? el('p', { text: c.about }) : null,
+        el('div', { class: 'row' }, c.website ? go2('Website', c.website) : null, go2('Wikidata page', c.page)))))
+        : el('p', { text: 'Nothing was found with that name.' }),
+      el('p', { class: 'hint', text: 'From Wikidata, public domain (CC0). Anyone can edit it, so check before you rely on it.' }), closeButton());
+  }
+
   function ask(title, text, choices) {
     return new Promise((resolve) => {
       const done = (v) => { dialog.removeEventListener('cancel', esc); close(); resolve(v); };
@@ -306,6 +328,7 @@ export function createWallet(host, { toast, fail, forms, onChange = () => {} }) 
   }
 
   return { scanOwn, addArrived, refresh, show: back, pending: () => view.edits !== view.saved,
+    redrawReach: () => view.drawReach?.(),
     /** Saves what was typed. False when it could not be. */
     flush: async () => { if (!view.timer && view.edits === view.saved) return true; try { await save(); return true; } catch (e) { fail(e); return false; } }, addPicture: (blob) => loadPicture(blob).then(adjust) };
 }

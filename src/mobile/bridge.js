@@ -1,6 +1,7 @@
 'use strict';
 // The phone's version of the desktop preload: the same window.tapdex the screens already talk to, built on the phone's own storage and
 // share sheet. Nothing here knows about Capacitor; the few things it needs from the phone come in as `phone`, so it runs in tests too.
+const { lookUp } = require('../shared/company');
 const { cleanCard, newId, ID } = require('../shared/card');
 const { toVCard, vcardFileName } = require('../shared/vcard');
 const { packCard, unpackCard, LIMITS } = require('../shared/rtcard');
@@ -10,7 +11,7 @@ const { due } = require('../main/core/whats-new-notes/notes');
 const { createWallet } = require('../shared/walletstore');
 const { createPhoneSync } = require('./sync');
 
-const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16, seenVersion: 40 };
+const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16, seenVersion: 40, companyLookup: 5 };
 const RELEASES_API = 'https://api.github.com/repos/neogentrics/rt-tapdex-releases/releases/latest';
 const RELEASES_PAGE = 'https://github.com/neogentrics/rt-tapdex-releases/releases';
 const SIX_HOURS = 6 * 60 * 60 * 1000;
@@ -118,6 +119,12 @@ function createBridge(phone, { version, changelog = '', checkUpdates = true } = 
     }),
     cards: { list: answer(() => store.list()), get: answer(needCard), save: answer((c) => store.save(c)), remove: answer((id) => store.remove(id)), setMain: answer((id) => store.setMain(id)) },
     settings: { get: answer(() => store.settings()), set: answer((p) => store.setSettings(p)) },
+    company: {
+      lookUp: answer(async (name) => {
+        if ((await store.settings()).companyLookup !== true) throw new Error('Company lookup is off. Turn it on in Preferences.');
+        return lookUp(phone.fetch, name);
+      }),
+    },
     share: {
       saveContact: outside(async (id, cardUrl) => { const c = await needCard(id); const url = isHttps(cardUrl) ? cardUrl : ''; return share(() => phone.shareFile(vcardFileName(c.person), { text: toVCard(c.person, { cardUrl: url }) }, 'Send contact file', url && `Here is my contact card:\n\n${url}`)); }),
       exportCard: outside(async (id) => {

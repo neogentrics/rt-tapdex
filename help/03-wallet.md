@@ -10,3 +10,7 @@ Cards you collect. Add one in any of these ways:
 Each card has buttons to call, email and visit their website. Give cards tags, a group and notes, search them, and save the person to your contacts.
 
 A card holds someone else's contact details. Delete removes it from this device, and from your other devices at the next sync.
+
+## Look up a company
+
+Turn on **Company lookup** in Preferences. A wallet card with a company name then has a **Look up this company** button. It asks first, sends only the company’s name to Wikidata, and shows what Wikidata knows, such as the official website. Nothing is added to the card.
