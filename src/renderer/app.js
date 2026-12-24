@@ -17,6 +17,7 @@ import { mountPicker, applyChoice, cleanChoice } from '../theme/picker.js';
 import themes from '../theme/themes.json';
 import looks from '../theme/looks.json';
 import { createUpdateNotice } from '../main/core/update-notice/update-notice.js';
+import '../main/core/whats-new/whats-new.js';   // sets window.RTWhatsNew
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -333,9 +334,22 @@ $('btn-check').addEventListener('click', async () => {
   } catch { $('about-update').textContent = 'Could not check. Try again later.'; } finally { b.disabled = false; }
 });
 
+// ---------- what's new ----------
+const CHANGES_ONLINE = 'https://github.com/neogentrics/rt-tapdex/blob/main/CHANGELOG.md';
+const whatsNew = window.RTWhatsNew.create({ openOnline: () => api(window.tapdex.openExternal(CHANGES_ONLINE)).catch(fail) });
+// As the app opens it shows only after an update; asked for from Help or Preferences it shows this version's notes.
+async function showWhatsNew(onStart) {
+  const notes = await api(window.tapdex.whatsNew(onStart));
+  if (!notes && onStart) return;
+  const version = await api(window.tapdex.version());
+  whatsNew.show({ heading: `What’s new in ${version}`, entries: notes?.entries ?? [] });
+}
+{ const b = document.createElement('button'); b.type = 'button'; b.id = 'btn-whats-new'; b.textContent = 'What’s new'; b.addEventListener('click', () => showWhatsNew(false).catch(fail)); $('help-links').append(b); }
+
 // ---------- menu ----------
 window.tapdex.onMenu(async (name) => {
   if (name.startsWith('help')) return showHelp(name.slice(5) || 'help');
+  if (name === 'whats-new') return showWhatsNew(false).catch(fail);
   if (name === 'wallet') return setMode('wallet').catch(fail);
   if (name !== 'preferences') await setMode('mine').catch(fail);
   if (name === 'new-card') $('btn-new').click(); else if (name === 'import-card') importFile(); else if (name === 'preferences') openPrefs();
@@ -352,6 +366,7 @@ async function start() {
   if (list.length) await openCard(list[0].id);
   else { state.card = null; state.back = ''; state.list = []; $('cards').replaceChildren(); showWelcome(); }
   document.body.dataset.state = 'ready';
+  showWhatsNew(true).catch(fail);
   if (window.tapdex.incoming) takeFile().catch(fail);
   window.tapdex.update.status().then((r) => { if (r.ok) notice.update(r.value); });
 }

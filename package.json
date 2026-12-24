@@ -1,7 +1,7 @@
 {
   "name": "rt-tapdex",
   "productName": "RT TapDex",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Digital business cards: design and share your own, keep other people's in a wallet.",
   "homepage": "https://recontowers.com",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
@@ -61,6 +61,7 @@
       "src/shared/**",
       "src/theme/**",
       "THIRD_PARTY_NOTICES.md",
+      "CHANGELOG.md",
       "dist/renderer/**",
       "assets/u2netp.onnx",
       "build/icon.png",

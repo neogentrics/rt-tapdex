@@ -2,6 +2,11 @@
 
 What changed in each version of RT TapDex.
 
+## [0.8.0] - 2026-12-23
+
+### In short
+- **What’s new.** After an update the app shows what changed. It is in Help and Preferences too.
+
 ## [0.7.0] - 2026-12-23
 
 The first release. Everything from the two test builds, plus the app icon.

@@ -6,6 +6,7 @@ const listen = (channel) => (fn) => { const h = (_e, ...a) => fn(...a); ipcRende
 
 contextBridge.exposeInMainWorld('tapdex', {
   version: call('app:version'),
+  whatsNew: call('app:whatsNew'),
   cards: { list: call('cards:list'), get: call('cards:get'), save: call('cards:save'), remove: call('cards:remove'), setMain: call('cards:setMain') },
   settings: { get: call('settings:get'), set: call('settings:set') },
   share: { saveContact: call('share:saveContact'), exportCard: call('share:exportCard'), importCard: call('share:importCard'), email: call('share:email'), copy: call('share:copy') },

@@ -5,6 +5,7 @@ import { Clipboard } from '@capacitor/clipboard';
 import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
 import { createBridge } from './bridge.js';
+import changelog from '../../CHANGELOG.md';
 import { readLines } from './reader.js';
 import { mask } from './remover.js';
 
@@ -71,7 +72,7 @@ const phone = {
   fetch: (...a) => fetch(...a),
 };
 
-const bridge = createBridge(phone, { version: process.env.TAPDEX_VERSION, checkUpdates: process.env.TAPDEX_CHANNEL !== 'play' });
+const bridge = createBridge(phone, { version: process.env.TAPDEX_VERSION, changelog, checkUpdates: process.env.TAPDEX_CHANNEL !== 'play' });
 window.tapdex = bridge;
 bridge.start();
 
