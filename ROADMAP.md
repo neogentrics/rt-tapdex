@@ -17,13 +17,13 @@ Goal: Measure the risky parts before building. Nothing is released.
 - [~] One shared screen code base running as an Android app and as a desktop app. The same page runs in a Capacitor Android build (APK built) and in Electron; needs a run on a phone
 - [x] Licence list for every library and font we would use, read before any is added (docs/step-zero-results.md)
 - [~] Check what Google Play asks of a new app (closed test, data safety form, NFC and contacts rules). Android's own docs treat card emulation as general purpose; no Play rule against non-payment use was found, so it stays unconfirmed until the Play Console
-- [ ] Prove an update end to end on a throwaway build: old version finds the new one, downloads, verifies and installs on restart. Updates are read from the public repo neogentrics/rt-tapdex-releases (owner's answer to open question 8); the proof still has to be run
+- [x] Prove an update end to end: old version finds the new one, downloads and installs on restart. Proven on the public releases: the 0.7.0 Linux AppImage updated itself to 0.8.0 and kept its card
 
 ## v0.2 | Alpha: design a card and share it
 Status: being built
 Goal: Make a card, flip it, and send it to anyone.
 
-- [~] The updater is in the very first desktop build testers install, because a build without it can never update itself (same Reader model, update card from recon-core). Wired in and starts with the app; the end-to-end proof waits on where releases are published (open question 8)
+- [x] The updater is in the very first desktop build testers install, because a build without it can never update itself (same Reader model, update card from recon-core)
 - [x] Build a card from scratch: front and back, text, colours, shapes, lines and a QR code on the card, with undo
 - [x] Card holds name, phone, email, social links, website and a portfolio link
 - [x] Cards float as 3D objects in dark space with one light, and flip by finger or mouse
@@ -109,13 +109,13 @@ Status: being built
 Goal: Something to put on the store and the website.
 
 - [ ] Google Play release, after the required closed test
-- [~] Downloads from the website for Windows, macOS, Linux (AppImage, .deb and a Fedora .rpm) and an Android file. All built; not published
+- [x] Downloads from the website for Windows, macOS, Linux (AppImage, .deb and a Fedora .rpm) and an Android file. 0.8.0 published 2026-12-23; unsigned on Windows and Mac
 - [~] Supported Windows is 10 22H2 (build 19045) or later, no server editions; the installer checks it with the shared check (owner rule, 2026-12-22; needed before the first desktop release). Added from recon-core v0.8.0; the portable file turns an older Windows away, the installer has not been run
 - [x] Nothing to install by hand (owner rule, 2026-12-22): a native Fedora build, and an AppImage that starts without libfuse2; tried on clean systems, Fedora included. AppImage and .rpm both open on a clean Fedora 45 virtual machine
-- [~] Auto-update exactly like RT Markdown Reader (owner rule, 2026-12-19): checks on start and every 6 hours, downloads in the background, and installs on restart; Windows installed app and Linux AppImage replace themselves. Wired in; no real upgrade can be tried until a release is published
+- [~] Auto-update exactly like RT Markdown Reader (owner rule, 2026-12-19): checks on start and every 6 hours, downloads in the background, and installs on restart. Linux AppImage proven from 0.7.0 to 0.8.0; the Windows installed app not yet tried
 - [x] The standard Recon update card at the bottom, with Later, taken from recon-core by tag (never copied); Mac, Linux .deb and Fedora .rpm get "Open the download page"
 - [~] Android: the Play build updates through Google Play; the website file shows the same card with "Open the download page" (an Android app cannot replace itself without Play)
-- [ ] Updates tested the Reader's way: restart test, e2e test of the card, and a real old-to-new upgrade on each system before 1.0
+- [~] Updates tested the Reader's way: restart test, e2e test of the card, and a real old-to-new upgrade on each system before 1.0. Done on Linux (AppImage) and Android (virtual phone); Windows and Mac still to do
 - [ ] Closing never loses work (owner rule, 2026-12-23): closing the window or app saves everything open; never-saved work asks where, and nothing closes until it is saved or you go back. A failed save keeps the app open and says why. Goes into the next build, using the shared part when recon-core has it
 - [ ] Forms and dialogs (owner rule, 2026-12-23): when something was typed or changed, both Esc and Cancel ask before throwing it away (keep editing, or throw away); unchanged forms just close. Next build
 - [ ] The shared "link all apps" question on first start
@@ -204,3 +204,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-23 Owner asked for an official installable release. 0.7.0 is prepared for Windows, macOS and Linux. It is not 1.0: the v1.0 list is not finished, and the Android app waits for its release signing key.
 - 2026-12-23 Owner: publish desktop and Android. The Android release signing key was made (kept outside the repository) and 0.7.0 includes the signed app.
 - 2026-12-23 Card web page and privacy page put on the website; 0.8.0 (being built) turns card links on, adds the "What's new" window, and asks before dropping a changed motion choice.
+- 2026-12-23 0.8.0 released: card links, the "What's new" window, and a settings fix. Upgrades from 0.7.0 tried on Linux (AppImage) and a virtual Android phone. Not tried on a real phone.
