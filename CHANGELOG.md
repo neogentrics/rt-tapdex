@@ -7,6 +7,9 @@ What changed in each version of RT TapDex.
 ### In short
 - **Company lookup, if you want it.** Turn it on in Preferences and a wallet card can show what Wikidata knows about its company, such as the official website. It asks first and sends only the company’s name.
 
+### Fixed
+- On an Android phone with no file screen, setting up sync could do nothing at all. It now says why.
+
 ## [0.8.0] - 2026-12-23
 
 ### In short
