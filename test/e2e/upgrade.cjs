@@ -38,6 +38,8 @@ async function status(win, done, minutes) {
 
   if (mode === 'swap') {
     const offer = await status(before.win, ['available', 'current', 'error'], 3);
+    // The app says nothing when its own check fails, so ask again and print the reason.
+    if (offer.state !== 'available') console.log('asked again:', JSON.stringify((await before.win.evaluate(() => window.tapdex.update.check())).value));
     assert.equal(offer.state, 'available', 'the old app should offer the download page'); assert.equal(offer.version, want);
     await before.app.close();
   } else {
