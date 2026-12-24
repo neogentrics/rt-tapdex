@@ -5,8 +5,6 @@ on:
   workflow_dispatch:
   pull_request:
     paths: ['src/renderer/**', 'src/theme/**', 'test/e2e/screens.e2e.cjs', '.github/workflows/screens.yml']
-  push:
-    branches: [feature/screens]
 
 permissions:
   contents: read

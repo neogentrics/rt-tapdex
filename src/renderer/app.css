@@ -50,7 +50,7 @@ input[type=text], input[type=email], input[type=tel], input[type=url], select { 
 .lead { font-size: 17px; margin: 0; }
 .templates { display: flex; gap: 16px; flex-wrap: wrap; }
 /* On a big window the looks to start from sit across it, not in a narrow column. */
-@media (min-width: 761px) { .screen { width: 100%; align-items: center; text-align: center; } .screen .field.wide { width: 100%; text-align: left; } .templates { justify-content: center; } }
+@media (min-width: 761px) { .screen { width: 100%; align-items: center; text-align: center; } .screen .field.wide { width: 100%; text-align: left; } .templates { justify-content: center; } .template canvas { width: clamp(240px, 14.5vw, 300px); height: auto; } }
 .template { display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px; }
 .template canvas { width: 300px; height: 171px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
 .design-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
@@ -105,6 +105,7 @@ body { padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--
   .side-foot button { white-space: nowrap; }
   #main { padding: 10px; min-height: 0; }
   .screen { margin: 0 auto; }
+  .screen, .share, .wallet-home { padding: 10px; }
   .form { padding: 12px; }
   .fields { grid-template-columns: 1fr; }
   .social-row { grid-template-columns: 1fr auto; }

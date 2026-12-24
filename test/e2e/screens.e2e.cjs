@@ -158,7 +158,7 @@ const screens = [
   const report = { layout: {}, contrast: {} };
 
   // 1. layout and pictures
-  for (const [w, h, text] of [[900, 600, 100], [1280, 820, 100], [1920, 1080, 100], [1280, 820, 150], [1920, 1080, 150]]) {
+  for (const [w, h, text] of [[900, 600, 100], [1280, 820, 100], [1920, 1080, 100], [1280, 820, 150], [1920, 1080, 150], [390, 800, 100]]) {
     await size(w, h); await zoom(text);
     for (const [screen, go] of screens) {
       try {
