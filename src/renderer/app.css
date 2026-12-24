@@ -40,6 +40,9 @@ input[type=text], input[type=email], input[type=tel], input[type=url], select { 
 .group { border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
 .group legend { padding: 0 6px; color: var(--text-soft); font-size: 13px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Words never sit straight on the backdrop: some themes paint it dark under a light theme's dark words. */
+.screen, .share, .wallet-home, .stage-bar { background: var(--page); color: var(--text); padding: 18px; border-radius: var(--radius); box-shadow: var(--page-shadow); }
+.stage-bar { padding: 8px 12px; }
 .social-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; margin-bottom: 6px; }
 .bad { color: var(--del-text); font-size: 12px; }
 .hint { color: var(--text-soft); font-size: 13px; margin: 0; }

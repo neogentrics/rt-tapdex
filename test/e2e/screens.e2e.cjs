@@ -104,6 +104,12 @@ const layout = () => win.evaluate(() => {
   const scope = open || document.body;
   const name = (el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/)[0]}` : ''} “${(el.innerText || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 30)}”`;
   const seen = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility === 'visible' && !el.closest('[hidden], .visually-hidden') && (open || !el.closest('dialog')); };
+  // Where a thing can actually be seen: what has scrolled out of its box is not on top of anything.
+  const box = (el) => {
+    let { left, top, right, bottom } = el.getBoundingClientRect();
+    for (let n = el.parentElement; n; n = n.parentElement) if (getComputedStyle(n).overflow !== 'visible') { const r = n.getBoundingClientRect(); left = Math.max(left, r.left); top = Math.max(top, r.top); right = Math.min(right, r.right); bottom = Math.min(bottom, r.bottom); }
+    return { left, top, right, bottom };
+  };
   const faults = [];
   const controls = [...scope.querySelectorAll('button, input, select, textarea, h1, h2, h3, legend, p, label > span')].filter(seen);
   for (const el of controls) {
@@ -114,7 +120,7 @@ const layout = () => win.evaluate(() => {
   for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
     const a = controls[i], b = controls[j];
     if (a.contains(b) || b.contains(a)) continue;
-    const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+    const p = box(a), q = box(b);
     const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
     if (w > 3 && h > 3) faults.push(`on top of each other: ${name(a)} and ${name(b)}`);
   }
@@ -174,7 +180,7 @@ const screens = [
     await go(); await win.waitForTimeout(350);
     let checked = 0;
     for (const [t, l] of combos) {
-      await wear(t.id, t.tone, l.id);
+      await win.mouse.move(1, 1); await wear(t.id, t.tone, l.id);
       const items = (await words()).filter((i) => !i.clipText);
       await noText(true);
       const ratios = await measure(items);
