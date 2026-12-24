@@ -2,6 +2,14 @@
 
 What changed in each version of RT TapDex.
 
+## [0.9.1] - 2026-12-24
+
+### In short
+- The tick boxes in Preferences and in the card designer now sit beside their words.
+
+### Fixed
+- In Preferences, the company lookup tick box floated on a line of its own, away from the words it belongs to. The Bold box in the card designer did the same.
+
 ## [0.9.0] - 2026-12-23
 
 ### In short
