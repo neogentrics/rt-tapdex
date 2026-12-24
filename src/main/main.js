@@ -62,6 +62,9 @@ function incomingFrom(file) {
   return readIncomingFile(new Uint8Array(fs.readFileSync(file)));
 }
 
+// A developer's copy only, and only when asked for.
+const NEARBY = !app.isPackaged && process.env.TAPDEX_NEARBY_SYNC === '1';
+
 function registerIpc() {
   const handle = (channel, fn) => ipcMain.handle(channel, async (_e, ...args) => { try { return { ok: true, value: await fn(...args) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } });
   handle('app:version', () => app.getVersion());
@@ -143,6 +146,8 @@ function registerIpc() {
   handle('sync:setup', (o) => sync.setup(o ?? {}));
   handle('sync:unlock', (word) => sync.unlockWith(word));
   handle('sync:off', () => sync.off());
+  // Sync over the home network (shared recon-sync module). SWITCHED OFF: never in an installed app (src/nearby/README.md).
+  if (NEARBY) require('../nearby/desk').startNearby({ app, ipcMain, handle, window: () => win, store, wallet, safeStorage });
   handle('update:status', () => updater?.status ?? { state: 'idle' });
   handle('update:install', () => updater?.installNow() ?? false);
   handle('update:openPage', () => shell.openExternal(updater?.status?.url || updater?.releasesUrl || `https://github.com/${RELEASES.owner}/${RELEASES.repo}/releases`));
@@ -154,7 +159,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 900, minHeight: 600, backgroundColor: '#0e1014', title: 'RT TapDex',
     icon: path.join(__dirname, '..', '..', 'build', 'icon.png'),   // Linux takes its window icon from here
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, additionalArguments: NEARBY ? ['--tapdex-nearby'] : [] },
   });
   hardenWindow(win, { openExternal: (u) => shell.openExternal(u) });
   guard.watch(win);                       // every way of closing waits until what was typed is saved

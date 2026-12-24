@@ -25,4 +25,11 @@ contextBridge.exposeInMainWorld('tapdex', {
     onSave: (fn) => ipcRenderer.on('close-guard:save', async (_e, id) => { let ok = false; try { ok = await fn(); } finally { ipcRenderer.send('close-guard:saved', { id, ok }); } }),
   },
   textSize: call('app:textSize'),
+  // Only in a developer's copy with nearby sync turned on.
+  ...(process.argv.includes('--tapdex-nearby') ? {
+    nearby: {
+      act: call('nearby:act'), onState: listen('nearby:state'), onSynced: listen('nearby:synced'),
+      onFlush: (fn) => ipcRenderer.on('nearby:flush', async (_e, id) => { try { await fn(); } finally { ipcRenderer.send('nearby:flushed', id); } }),
+    },
+  } : {}),
 });

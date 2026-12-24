@@ -28,6 +28,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.3",
+    "bonjour-service": "^1.4.4",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
@@ -73,7 +74,7 @@
       "!node_modules/tesseract.js-core/*.wasm.js",
       "!node_modules/@tesseract.js-data/eng/4.0.0/**"
     ],
-    "copyright": "Copyright © 2026 Recon Towers. All rights reserved.",
+    "copyright": "Copyright \u00a9 2026 Recon Towers. All rights reserved.",
     "fileAssociations": [
       {
         "ext": "rtcard",

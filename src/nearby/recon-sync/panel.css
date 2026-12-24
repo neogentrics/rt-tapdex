@@ -1,0 +1,16 @@
+/* Colours come from the app's theme (recon-theme names), with plain fallbacks. */
+.recon-sync { max-width: 34rem; padding: 1rem; color: var(--text, #1b1527); background: var(--page, #fff); font-family: var(--font-sans, system-ui, sans-serif); }
+.recon-sync h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+.recon-sync button, .recon-sync select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: .3rem .8rem; }
+.recon-sync button { cursor: pointer; }
+.recon-sync button.rs-primary { background: var(--accent-fill, #4b3391); border-color: var(--accent, #4b3391); color: var(--on-accent, #fff); }
+.recon-sync option { color: var(--text, #1b1527); background: var(--page, #fff); }
+.recon-sync :focus-visible { outline: 2px solid var(--accent, #4b3391); outline-offset: 2px; }
+.recon-sync label { display: block; margin-top: .75rem; }
+.recon-sync .rs-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.recon-sync .rs-list { list-style: none; margin: .75rem 0; padding: 0; max-height: 50vh; overflow: auto; }
+.recon-sync .rs-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--muted, #d9d3e6); }
+.recon-sync .rs-list strong { overflow-wrap: anywhere; }
+.recon-sync .rs-what { flex: 1; color: var(--text-soft, #5b5470); }
+.recon-sync .rs-code { font-size: 2.2rem; font-weight: 700; letter-spacing: .1em; margin: .25rem 0; }
+.recon-sync .rs-status:empty { display: none; }
