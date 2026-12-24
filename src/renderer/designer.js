@@ -72,6 +72,14 @@ export function createDesigner(host, { getCard, setCard, getInfo, fail }) {
   });
 
   const remove = () => commit((c) => { c.design[side].items = c.design[side].items.filter((i) => i.id !== selected); selected = null; });
+  // A new piece of text or a QR code goes where there is room, not on top of what is already written.
+  const roomFor = (item) => {
+    if (item.type !== 'text' && item.type !== 'qr') return item;
+    const taken = getCard().design[side].items.filter((i) => ['text', 'qr', 'image'].includes(i.type));
+    const free = (x, y) => !taken.some((i) => x < i.x + i.w && x + item.w > i.x && y < i.y + i.h && y + item.h > i.y);
+    for (const y of [item.y, 0.1, 0.6, 0.04, 0.82]) for (const x of [item.x, 0.62, 0.36, 0.07]) if (x + item.w <= 1 && y + item.h <= 1 && free(x, y)) return { ...item, x, y };
+    return item;
+  };
   const add = (item) => commit((c) => { c.design[side].items.push({ id: rid(), ...item }); selected = c.design[side].items.at(-1).id; });
 
   window.addEventListener('tapdex-picture', () => { if (getCard() && canvas.offsetParent) paint(); });
@@ -109,11 +117,11 @@ export function createDesigner(host, { getCard, setCard, getInfo, fail }) {
     for (const s of ['front', 'back']) { const b = el('button', { type: 'button', class: side === s ? 'active' : '', 'aria-pressed': String(side === s), text: s === 'front' ? 'Front' : 'Back' }); b.addEventListener('click', () => { side = s; selected = null; drawBar(); paint(); drawPanel(); }); seg.append(b); }
     const btn = (label, fn, title) => { const b = el('button', { type: 'button', class: 'tb-btn', text: label, title }); b.addEventListener('click', fn); return b; };
     bar.append(seg,
-      btn('+ Text', () => add({ type: 'text', x: 0.1, y: 0.4, w: 0.6, h: 0.1, text: 'Your text', bind: '', size: 0.06, color: '#ffffff', weight: 'normal', align: 'left', font: 'sans' })),
+      btn('+ Text', () => add(roomFor({ type: 'text', x: 0.07, y: 0.1, w: 0.5, h: 0.1, text: 'Your text', bind: '', size: 0.06, color: '#ffffff', weight: 'normal', align: 'left', font: 'sans' }))),
       btn('+ Shape', () => add({ type: 'shape', shape: 'round', x: 0.1, y: 0.3, w: 0.3, h: 0.3, fill: '#f59e0b', opacity: 0.9 })),
       btn('+ Picture', () => addPicture(false).catch(fail), 'A photo or logo'),
       btn('+ Line', () => add({ type: 'line', x: 0.1, y: 0.6, w: 0.3, h: 0.006, color: '#ffe08a', opacity: 1 })),
-      btn('+ QR code', () => add({ type: 'qr', x: 0.6, y: 0.2, w: 0.28, h: 0.5, color: '#0b1230', paper: '#ffffff' })),
+      btn('+ QR code', () => add(roomFor({ type: 'qr', x: 0.6, y: 0.2, w: 0.28, h: 0.5, color: '#0b1230', paper: '#ffffff' }))),
       btn('Undo', undo, 'Ctrl+Z'), btn('Redo', redo, 'Ctrl+Y'));
   }
 

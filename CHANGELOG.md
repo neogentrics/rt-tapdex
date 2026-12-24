@@ -2,6 +2,19 @@
 
 What changed in each version of RT TapDex.
 
+## [0.9.2] - 2026-12-24
+
+### In short
+- On a big window the QR code is bigger and easier to scan, and the looks for a new card sit across the screen.
+- New text and QR codes on a card now land where there is room, not on top of your name or job title.
+
+### Changed
+- The Share screen's QR code grows with the window, and the screen is centred.
+- "New card" uses the width of a wide window.
+
+### Fixed
+- **+ Text** in the designer put the new words on top of the job title.
+
 ## [0.9.1] - 2026-12-24
 
 ### In short

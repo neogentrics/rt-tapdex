@@ -52,6 +52,10 @@ async function start(extra = []) {
   const design = () => win.evaluate(() => window.tapdex.cards.list().then((r) => window.tapdex.cards.get(r.value.find((c) => !c.main).id)).then((r) => r.value.design));
   const before = (await design()).front.items.length;
   for (const b of ['+ Text', '+ Shape', '+ Line', '+ QR code']) { await win.click(`.design-bar >> text=${b}`); await win.waitForTimeout(150); }
+  await win.waitForTimeout(900);
+  const items = (await design()).front.items; const fresh = items.find((i) => i.text === 'Your text');
+  const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  assert.deepEqual(items.filter((i) => i !== fresh && i.type === 'text' && over(i, fresh)).map((i) => i.bind || i.text), [], 'new text lands where there is room');
   await chooseWith('.design-bar >> text=+ Picture', myQr); await win.waitForTimeout(1200);
   assert.equal((await design()).front.items.length, before + 5);
   await win.click('.design-bar >> text=Undo'); await win.waitForTimeout(900); assert.equal((await design()).front.items.length, before + 4);
