@@ -89,6 +89,9 @@
         <label class="field"><span>Size of everything on screen</span><select id="p-size"><option value="100">Normal</option><option value="115">Large</option><option value="130">Larger</option><option value="150">Largest</option></select></label></fieldset>
       <fieldset class="group"><legend>Card page address</legend>
         <label class="field wide"><span>Only if you host your own card page; leave empty otherwise</span><input id="p-page" type="text" maxlength="300" /></label></fieldset>
+      <fieldset class="group"><legend>Company lookup</legend>
+        <label class="field"><span>Offer to look up a company on a wallet card</span><input type="checkbox" id="p-lookup" /></label>
+        <p class="hint">Off unless you turn it on. It asks each time, and sends only the company name to Wikidata.</p></fieldset>
       <fieldset class="group" id="sync-box"><legend>Sync between your devices</legend></fieldset>
       <fieldset class="group"><legend>Help</legend><div class="row" id="help-links"></div></fieldset>
       <fieldset class="group"><legend>About</legend><p id="about-version">RT TapDex</p><div class="row"><button type="button" id="btn-check">Check for updates</button></div><p class="hint" id="about-update" role="status"></p></fieldset>

@@ -31,9 +31,7 @@ public class SyncFilePlugin extends Plugin {
 
     @PluginMethod public void pick(PluginCall call) {
         boolean create = Boolean.TRUE.equals(call.getBoolean("create", false));
-        Intent intent = new Intent(create ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType(create ? "application/octet-stream" : "*/*");
+        Intent intent = fileScreen(create);
         if (create) intent.putExtra(Intent.EXTRA_TITLE, "TapDex.tapdexsync");
         intent.addFlags(BOTH | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         // A phone with no file screen must get a message, not a closed app.
@@ -41,10 +39,24 @@ public class SyncFilePlugin extends Plugin {
         catch (ActivityNotFoundException e) { call.reject(NO_SCREEN); }
     }
 
+    private static Intent fileScreen(boolean create) {
+        Intent intent = new Intent(create ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(create ? "application/octet-stream" : "*/*");
+        return intent;
+    }
+
     @ActivityCallback private void picked(PluginCall call, ActivityResult result) {
         if (call == null) return;
         Intent data = result.getData();
-        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) { call.resolve(new JSObject()); return; }
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
+            // A phone with no file screen sometimes answers "cancelled" instead of refusing to start it. Say so rather than
+            // doing nothing. (The manifest's <queries> lets the app see the file screen on Android 11 and later.)
+            boolean create = Boolean.TRUE.equals(call.getBoolean("create", false));
+            if (getContext().getPackageManager().queryIntentActivities(fileScreen(create), 0).isEmpty()) call.reject(NO_SCREEN);
+            else call.resolve(new JSObject());
+            return;
+        }
         Uri uri = data.getData();
         try {
             getContext().getContentResolver().takePersistableUriPermission(uri, BOTH);

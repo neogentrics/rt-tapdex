@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('tapdex', {
   wallet: { list: call('wallet:list'), get: call('wallet:get'), save: call('wallet:save'), remove: call('wallet:remove'), contactFile: call('wallet:contactFile'), toContacts: call('wallet:toContacts'), openCardFile: call('wallet:openCardFile') },
   read: { lines: call('read:lines') },
   cutout: { mask: call('cutout:mask') },
+  company: { lookUp: call('company:lookUp') },
   sync: { status: call('sync:status'), now: call('sync:now'), setup: call('sync:setup'), unlockWith: call('sync:unlock'), off: call('sync:off') },
   incoming: { take: call('file:take'), onFile: listen('file:incoming') },
   openExternal: call('app:openExternal'),

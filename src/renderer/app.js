@@ -222,10 +222,12 @@ $('btn-theme').addEventListener('click', openThemes);
 $('t-close').addEventListener('click', () => $('themes').close());
 function openPrefs() {
   $('p-motion').value = state.settings.motion || 'full'; $('p-page').value = state.settings.pageUrl || ''; $('p-size').value = state.settings.textSize || '100';
+  $('p-lookup').checked = state.settings.companyLookup === true;
   $('prefs').showModal();
 }
 $('btn-prefs').addEventListener('click', openPrefs);
 const applyTextSize = () => window.tapdex.textSize?.(Number(state.settings.textSize) || 100);
+$('p-lookup').addEventListener('change', async () => { try { state.settings = await api(window.tapdex.settings.set({ companyLookup: $('p-lookup').checked })); wallet.redrawReach(); } catch (e) { fail(e); } });
 $('p-size').addEventListener('change', async () => { try { state.settings = await api(window.tapdex.settings.set({ textSize: $('p-size').value })); applyTextSize(); } catch (e) { fail(e); } });
 $('p-close').addEventListener('click', async () => {
   const page = $('p-page').value.trim(); if (page && !/^https:\/\/[^\s#]+$/.test(page)) { toast('The card page address must start with https://'); return; }
@@ -260,7 +262,7 @@ const notice = createUpdateNotice({
 window.tapdex.update.onStatus((s) => notice.update(s));
 
 // ---------- my cards or the wallet ----------
-wallet = createWallet($('wallet'), { toast, fail, forms, onChange: () => reportPending() });
+wallet = createWallet($('wallet'), { toast, fail, forms, settings: () => state.settings, onChange: () => reportPending() });
 let mode = 'mine';
 async function setMode(next) {
   if (next === mode) return;

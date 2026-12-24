@@ -1,7 +1,7 @@
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard, safeStorage, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard, safeStorage, powerMonitor, net } = require('electron');
 const { createStore } = require('./store');
 const { hardenWindow } = require('./security');
 const { buildMenu } = require('./menu');
@@ -15,6 +15,7 @@ const { createRemover } = require('./remover');
 const { createDeskSync } = require('./syncdesk');
 const { createCloseGuard } = require('./core/close-guard/close-guard');
 const { due } = require('./core/whats-new-notes/notes');
+const { lookUp } = require('../shared/company');
 const { readFile: readIncomingFile, isOpenable } = require('../shared/incoming');
 
 const { refusePortable } = require('./core/system-check/system-check');
@@ -132,6 +133,10 @@ function registerIpc() {
   handle('file:take', () => { const file = waitingFile; waitingFile = ''; return file ? incomingFrom(file) : null; });
   handle('read:lines', (picture) => reader.lines(picture));
   handle('cutout:mask', (rgba) => remover.mask(rgba));
+  handle('company:lookUp', (name) => {
+    if (store.settings().companyLookup !== true) throw new Error('Company lookup is off. Turn it on in Preferences.');
+    return lookUp((url, options) => net.fetch(url, options), name);
+  });
   const sync = createDeskSync({ store, wallet, dataDir: store.dir, dialog, window: () => win, safeStorage });
   handle('sync:status', () => sync.status());
   handle('sync:now', () => sync.now());
