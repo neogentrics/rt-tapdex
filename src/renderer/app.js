@@ -253,9 +253,10 @@ function closeOnOutside(dialog, close = () => dialog.close()) {
 }
 closeOnOutside($('themes'));
 closeOnOutside($('prefs'), () => $('p-close').click());
-// The card page address takes effect on Done, so leaving Preferences another way asks first if it was changed.
-forms.add($('prefs'), { dismiss: '', changed: () => $('p-page').value.trim() !== (state.settings.pageUrl || '') });
+// The card page address and the motion choice take effect on Done, so leaving Preferences another way asks first if one was changed.
+forms.add($('prefs'), { dismiss: '', changed: () => $('p-page').value.trim() !== (state.settings.pageUrl || '') || $('p-motion').value !== (state.settings.motion || 'full') });
 $('p-page').addEventListener('input', () => reportPending());
+$('p-motion').addEventListener('change', () => reportPending());
 
 // ---------- updates ----------
 const notice = createUpdateNotice({

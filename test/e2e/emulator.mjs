@@ -42,7 +42,7 @@ await open();
 await until(`document.body.dataset.state === 'ready'`, 'the app starting'); assert.equal(await js('window.tapdex.platform'), 'android'); await shot('e1-welcome'); console.log('ok 1 the app starts');
 await type('#welcome-name', 'Ana Rivera'); await click('#welcome-templates button'); await until(`!!document.querySelector('#f-name')`, 'the new card'); await type('#f-phone', '+1 555 0142'); await wait(1500);
 assert.equal(await js(`window.tapdex.cards.list().then(r => r.value.length)`), 1); console.log('ok 2 a card is made and saved with the phone\'s own storage');
-await click('#tab-show'); await until(`!!document.querySelector('#stage canvas, #stage .flat-stage')`, 'the floating card'); console.log(`ok 3 the card is shown (${await js(`document.querySelector('#stage canvas') ? '3D' : 'flat'`)})`); await shot('e3-show');
+await click('#tab-show'); await until(`!!document.querySelector('#stage canvas, #stage .flat-stage')`, 'the floating card'); console.log(`ok 3 the card is shown (${await js(`document.querySelector('#stage .flat-stage') ? 'flat' : '3D'`)})`); await shot('e3-show');
 adb('shell', 'am', 'force-stop', ID); await open(); await until(`!!document.querySelector('#f-name') && document.querySelector('#f-name').value === 'Ana Rivera'`, 'the card coming back');
 assert.equal(await js(`document.querySelector('#f-phone').value`), '+1 555 0142'); console.log('ok 4 the card is still there after the app is killed and reopened');
 await click('#tab-share'); await until(`!!document.querySelector('#qr svg')`, 'the QR code'); await shot('e5-share'); console.log('ok 5 the share tab has a QR code');
