@@ -30,7 +30,7 @@ Goal: Make a card, flip it, and send it to anyone.
 - [x] Several cards of your own, one marked as the main card
 - [x] Share a QR code of the card
 - [~] Share by text, email or any installed app: the app lists the share targets and you pick. Desktop has copy link and email; Android opens the share sheet (tried on a virtual phone, not a real one)
-- [~] A web page of the floating card with a Save contact button, so a person without TapDex can keep it. Built and tested from disk; it still has to be put on the website
+- [x] A web page of the floating card with a Save contact button, so a person without TapDex can keep it. Online at recontowers.com/tapdex/card/; the app uses it from 0.8.0
 - [x] A plain contact file (vCard) plus the card link, sent together: the phone sends both at once, and the contact file carries the link
 - [x] Looks from recon-theme, properly dressing the app's own screens (themes and looks picked in Preferences)
 - [~] Android app and desktop app from the same build. Both are built from the same screens; the Android test APK passes on a virtual phone and still has to be tried on a real one
@@ -89,7 +89,7 @@ Goal: Organise the wallet and show yourself well.
 - [x] Tags
 - [x] Notes on each card, such as where you met
 - [x] Search across names, companies, tags and notes
-- [~] A themed profile page like Linktree, with your QR code. The card web page does this; it still has to be put on the website
+- [x] A themed profile page like Linktree, with your QR code. The card web page does this, online at recontowers.com/tapdex/card/
 - [x] Short video on a card. As a link to your video
 - [x] Portfolio on a card. As a link
 
@@ -120,7 +120,7 @@ Goal: Something to put on the store and the website.
 - [ ] Forms and dialogs (owner rule, 2026-12-23): when something was typed or changed, both Esc and Cancel ask before throwing it away (keep editing, or throw away); unchanged forms just close. Next build
 - [ ] The shared "link all apps" question on first start
 - [x] Help, keyboard shortcuts, screen-reader labels, large-text support
-- [~] Privacy page that says plainly what leaves the device, which is nothing unless you share it. In the app; the website copy is built, not published
+- [x] Privacy page that says plainly what leaves the device, which is nothing unless you share it. In the app and at recontowers.com/tapdex/privacy/
 - [x] Third-party notices for every library, font and picture
 - [ ] Test with the owner's phone, a tester's Mac and a second Android phone
 
@@ -203,3 +203,4 @@ Goal: Offer TapDex where Mac and Windows people look for apps.
 - 2026-12-23 0.7.0-beta.2: a second card can be made again, selected tab readable, Theme button, forms ask before losing typing, closing saves, QR codes carry the contact, wallet scans QR codes and opens contact files, call and email from a card, copy a card, help pages. In a pull request (neogentrics/rt-tapdex#10), not released. Tried on a build machine and a virtual Android phone only.
 - 2026-12-23 Owner asked for an official installable release. 0.7.0 is prepared for Windows, macOS and Linux. It is not 1.0: the v1.0 list is not finished, and the Android app waits for its release signing key.
 - 2026-12-23 Owner: publish desktop and Android. The Android release signing key was made (kept outside the repository) and 0.7.0 includes the signed app.
+- 2026-12-23 Card web page and privacy page put on the website; 0.8.0 (being built) turns card links on, adds the "What's new" window, and asks before dropping a changed motion choice.

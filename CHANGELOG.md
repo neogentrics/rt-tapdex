@@ -2,6 +2,19 @@
 
 What changed in each version of RT TapDex.
 
+## [0.8.0] - 2026-12-23
+
+### In short
+- **Card links work.** The QR code and the link now open your card on a web page, so people without TapDex can see it and save your contact.
+- **What’s new.** After an update the app shows what changed. It is in Help and Preferences too.
+
+### Changed
+- The QR code, Copy, Email and Tap to share use the card link now that the card web page is online. Before, they carried your contact details as text.
+- Android can open card links straight in the app.
+
+### Fixed
+- Pressing Esc after changing the motion setting now asks before throwing the change away.
+
 ## [0.7.0] - 2026-12-23
 
 The first release. Everything from the two test builds, plus the app icon.

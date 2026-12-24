@@ -14,6 +14,7 @@ const { createReader } = require('./reader');
 const { createRemover } = require('./remover');
 const { createDeskSync } = require('./syncdesk');
 const { createCloseGuard } = require('./core/close-guard/close-guard');
+const { due } = require('./core/whats-new-notes/notes');
 const { readFile: readIncomingFile, isOpenable } = require('../shared/incoming');
 
 const { refusePortable } = require('./core/system-check/system-check');
@@ -21,7 +22,7 @@ const { refusePortable } = require('./core/system-check/system-check');
 if (refusePortable({ app, dialog, name: 'RT TapDex' })) return;
 if (process.env.TAPDEX_SOFTWARE_GL) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); }   // test machines with no graphics card
 const RELEASES = { owner: 'neogentrics', repo: 'rt-tapdex-releases' };   // where installed apps look for updates (open question 8)
-let store; let wallet; let guard = null; let win = null; const reader = createReader(); const remover = createRemover(); let updater = null; let ready = '';
+let store; let wallet; let firstRun = Promise.resolve(false); let guard = null; let win = null; const reader = createReader(); const remover = createRemover(); let updater = null; let ready = '';
 
 const isHttps = (u) => typeof u === 'string' && u.length <= 4000 && /^https:\/\/[^\s]+$/.test(u);
 const send = (channel, ...args) => { if (win && !win.isDestroyed()) win.webContents.send(channel, ...args); };
@@ -63,6 +64,15 @@ function incomingFrom(file) {
 function registerIpc() {
   const handle = (channel, fn) => ipcMain.handle(channel, async (_e, ...args) => { try { return { ok: true, value: await fn(...args) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } });
   handle('app:version', () => app.getVersion());
+  // What's new: once after an update, and again whenever asked. The notes are the CHANGELOG.md the app carries.
+  handle('app:whatsNew', async (onStart) => {
+    let changelog = '';
+    try { changelog = fs.readFileSync(path.join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch { /* nothing to show */ }
+    const fresh = await firstRun;
+    const { notes, remember } = due({ changelog, current: app.getVersion(), seen: store.settings().seenVersion, fresh, onStart: onStart === true });
+    if (remember) store.setSettings({ seenVersion: remember });
+    return notes;
+  });
   handle('app:textSize', (percent) => { if ([100, 115, 130, 150].includes(percent)) win?.webContents.setZoomFactor(percent / 100); });
   handle('cards:list', () => store.list());
   handle('cards:get', (id) => needCard(id));
@@ -155,6 +165,9 @@ else {
   app.whenReady().then(() => {
     const dataDir = process.env.TAPDEX_DATA_DIR || app.getPath('userData');
     store = createStore(dataDir); wallet = createWallet(nodeFiles(dataDir));
+    // Asked before anything is written: no settings and an empty wallet means this is a first run, not an update.
+    const noSettings = !Object.keys(store.settings()).length;
+    firstRun = Promise.resolve(wallet.list()).then((cards) => noSettings && !cards.length, () => noSettings);
     guard = createCloseGuard({ app, ipcMain, powerMonitor, onCancel: () => updater?.cancelRestart?.() });
     registerIpc(); refreshMenu(); createWindow(); startUpdater();
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });

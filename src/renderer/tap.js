@@ -4,7 +4,7 @@ import { readLink } from '../shared/link.js';
 const node = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; if (tag === 'button') n.type = 'button'; return n; };
 const value = async (promise) => { const r = await promise; if (!r.ok) throw new Error(r.error); return r.value; };
 
-export function setUpTap({ toast, fail, shareLink, offer, pageLive = () => true }) {
+export function setUpTap({ toast, fail, shareLink, offer }) {
   const tap = window.tapdex.tap;
   if (!tap) return;
   const button = document.getElementById('s-tap');
@@ -36,7 +36,7 @@ export function setUpTap({ toast, fail, shareLink, offer, pageLive = () => true 
       return;
     }
     await value(tap.start(await shareLink()));
-    show('Hold the two phones back to back', 'While this is open, a phone that touches yours gets a link to this card. ' + (pageLive() ? '' : 'It opens in TapDex on their phone; if they do not have TapDex, let them scan the QR code instead. ') + 'Nothing is sent once you close it. The other phone needs NFC on and its screen unlocked.', ['Done', close, 'big-btn']);
+    show('Hold the two phones back to back', 'While this is open, a phone that touches yours gets a link to this card. Nothing is sent once you close it. The other phone needs NFC on and its screen unlocked.', ['Done', close, 'big-btn']);
     const status = node('p', 'Waiting for a tap…', 'hint'); status.setAttribute('role', 'status');
     dialog.querySelector('.row').before(status);
     const qr = document.querySelector('#qr svg');

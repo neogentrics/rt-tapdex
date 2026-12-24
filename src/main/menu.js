@@ -25,6 +25,7 @@ function buildMenu({ send, updateReady, version, isMac = process.platform === 'd
       { label: 'Privacy', click: act('help-privacy') },
       { label: 'Licences', click: act('help-licences') },
       { type: 'separator' },
+      { label: 'What’s New', click: act('whats-new') },
       { label: 'About RT TapDex', click: about },
       { label: 'Check for Updates…', click: checkForUpdates },
       ...(updateReady ? [{ label: `Restart to Update (${updateReady})`, click: restartToUpdate }] : []),

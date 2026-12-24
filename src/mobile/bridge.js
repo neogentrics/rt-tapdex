@@ -6,10 +6,11 @@ const { toVCard, vcardFileName } = require('../shared/vcard');
 const { packCard, unpackCard, LIMITS } = require('../shared/rtcard');
 const { readFile: readIncomingFile, isOpenable } = require('../shared/incoming');
 const { compareVersions } = require('../main/core/updater/version');
+const { due } = require('../main/core/whats-new-notes/notes');
 const { createWallet } = require('../shared/walletstore');
 const { createPhoneSync } = require('./sync');
 
-const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16 };
+const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16, seenVersion: 40 };
 const RELEASES_API = 'https://api.github.com/repos/neogentrics/rt-tapdex-releases/releases/latest';
 const RELEASES_PAGE = 'https://github.com/neogentrics/rt-tapdex-releases/releases';
 const SIX_HOURS = 6 * 60 * 60 * 1000;
@@ -83,14 +84,16 @@ async function findUpdate(fetchImpl, current) {
 /**
  * phone: { files: {read, write, rename, remove, list}, shareFile(name, {text} | {base64}, title, message), shareText(text, title),
  *          copy(text), open(url), textSize(percent), takeFile() -> Uint8Array|null, pickFile() -> Uint8Array|null, addContact(fields), readLines(picture), cutout(rgba), syncFile: {pick, read, write}, tap: {status, start, stop, openSettings, takeLink, onLink}, fetch }
- * options: { version, checkUpdates: false for the Play build (Google Play updates it) }
+ * options: { version, changelog: the text of CHANGELOG.md, checkUpdates: false for the Play build (Google Play updates it) }
  */
-function createBridge(phone, { version, checkUpdates = true } = {}) {
+function createBridge(phone, { version, changelog = '', checkUpdates = true } = {}) {
   const store = createMobileStore(phone.files);
   let queue = Promise.resolve();                                  // one write at a time, in the order asked
   const inTurn = (fn) => { const next = queue.then(fn, fn); queue = next.catch(() => {}); return next; };
   const answer = (fn) => async (...args) => { try { return { ok: true, value: await inTurn(() => fn(...args)) }; } catch (e) { return { ok: false, error: String(e?.message || e) }; } };
   const wallet = createWallet(phone.files);
+  // Read at once, before anything is written: no settings and an empty wallet means a first run, not an update.
+  const firstRun = Promise.all([store.settings(), wallet.list()]).then(([s, cards]) => !Object.keys(s).length && !cards.length, () => false);
   const syncer = phone.syncFile && createPhoneSync({ store, wallet, files: phone.files, syncFile: phone.syncFile });
   const needCard = async (id) => { const c = await store.get(id); if (!c) throw new Error('That card is not here.'); return c; };
   // The share sheet stays open as long as the person likes, so it is not waited for inside the queue.
@@ -108,6 +111,11 @@ function createBridge(phone, { version, checkUpdates = true } = {}) {
     platform: 'android',
     start() { if (!checkUpdates) return null; check(); return setInterval(check, SIX_HOURS); },
     version: answer(() => version),
+    whatsNew: answer(async (onStart) => {
+      const { notes, remember } = due({ changelog, current: version, seen: (await store.settings()).seenVersion, fresh: await firstRun, onStart: onStart === true });
+      if (remember) await store.setSettings({ seenVersion: remember });
+      return notes;
+    }),
     cards: { list: answer(() => store.list()), get: answer(needCard), save: answer((c) => store.save(c)), remove: answer((id) => store.remove(id)), setMain: answer((id) => store.setMain(id)) },
     settings: { get: answer(() => store.settings()), set: answer((p) => store.setSettings(p)) },
     share: {

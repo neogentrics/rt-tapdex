@@ -38,7 +38,7 @@ jobs:
       - name: Drive the real app (Linux)
         if: runner.os == 'Linux'
         run: |
-          for t in app fixes usable wallet photo sync access card-page phone; do echo "== $t"; xvfb-run -a node test/e2e/$t.e2e.cjs; done
+          for t in app fixes usable wallet photo sync access card-page phone news settings killed; do echo "== $t"; xvfb-run -a node test/e2e/$t.e2e.cjs; done
 
   android:
     name: Android app
