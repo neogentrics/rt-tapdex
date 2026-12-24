@@ -33,6 +33,9 @@ button:focus-visible, .tab:focus-visible, input:focus-visible, select:focus-visi
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 14px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-soft); }
 .field.wide { max-width: 640px; }
+/* A tick box sits beside its words, box first, not centred on a line of its own. */
+.field:has(> input[type=checkbox]) { flex-direction: row; align-items: center; gap: 8px; }
+.field > input[type=checkbox] { order: -1; flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 input[type=text], input[type=email], input[type=tel], input[type=url], select { font: inherit; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--rule-strong); background: var(--page); color: var(--text); width: 100%; }
 .group { border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
 .group legend { padding: 0 6px; color: var(--text-soft); font-size: 13px; }
