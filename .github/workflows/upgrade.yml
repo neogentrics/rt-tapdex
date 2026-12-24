@@ -1,0 +1,65 @@
+name: Upgrade from the public release
+# Takes the release before the newest public one on a throwaway Windows and macOS machine, makes a card, moves to the newest
+# public release and checks that the card is still there. Run it by hand after publishing a release.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['test/e2e/upgrade.cjs', '.github/workflows/upgrade.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    name: Upgrade (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    env:
+      RECON_SYSTEM_CHECK: skip
+      RELEASES: neogentrics/rt-tapdex-releases
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Find the two newest public releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh release list -R "$RELEASES" --exclude-drafts --exclude-pre-releases --limit 2 --json tagName --jq '.[].tagName')
+          new=$(echo "$tags" | sed -n 1p); old=$(echo "$tags" | sed -n 2p)
+          echo "From $old to $new"
+          echo "NEW=${new#v}" >> "$GITHUB_ENV"; echo "OLD=${old#v}" >> "$GITHUB_ENV"
+      - name: Windows, the installed app updates itself
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$env:OLD" -R $env:RELEASES -p "RT-TapDex-Setup-$env:OLD.exe" -D old
+          Start-Process "old/RT-TapDex-Setup-$env:OLD.exe" -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\rt-tapdex\RT TapDex.exe"
+          if (-not (Test-Path $exe)) { $exe = "$env:LOCALAPPDATA\Programs\RT TapDex\RT TapDex.exe" }
+          if (-not (Test-Path $exe)) { throw 'Setup finished but the program is not there' }
+          node test/e2e/upgrade.cjs self $exe $env:NEW
+      - name: macOS, the new app replaces the old one
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for v in "$OLD" "$NEW"; do
+            gh release download "v$v" -R "$RELEASES" -p "RT-TapDex-$v-mac-arm64.dmg" -D dmg
+            hdiutil attach -nobrowse -quiet -mountpoint "/tmp/mount-$v" "dmg/RT-TapDex-$v-mac-arm64.dmg"
+            mkdir -p "/tmp/app-$v" && cp -R "/tmp/mount-$v/RT TapDex.app" "/tmp/app-$v/"
+            hdiutil detach -quiet "/tmp/mount-$v"
+          done
+          node test/e2e/upgrade.cjs swap "/tmp/app-$OLD/RT TapDex.app/Contents/MacOS/RT TapDex" "/tmp/app-$NEW/RT TapDex.app/Contents/MacOS/RT TapDex" "$NEW"
