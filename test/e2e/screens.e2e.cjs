@@ -206,7 +206,9 @@ const screens = [
         row.where.push(`${t.id}/${l.id}=${ratios[n].toFixed(1)}`);
       });
     }
-    log(`${screen}: ${checked} pieces of text measured over ${combos.length} theme and look pairs`);
+    const hard = Object.entries(report.contrast).filter(([k]) => k.startsWith(`${screen}: `));
+    log(`${screen}: ${checked} pieces of text measured over ${combos.length} theme and look pairs, ${hard.length} hard to read`);
+    for (const [k, v] of hard.slice(0, 10)) console.log(`  ${k} — ${v.combos} pairs, worst ${v.worst} (needs ${v.need}); e.g. ${v.where.slice(0, 4).join(' ')}`);   // said at once, so a stopped run still tells
   }
   await app.close();
 
