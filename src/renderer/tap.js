@@ -8,7 +8,7 @@ export function setUpTap({ toast, fail, shareLink, offer }) {
   const tap = window.tapdex.tap;
   if (!tap) return;
   const button = document.getElementById('s-tap');
-  const dialog = node('dialog', '', 'tap');
+  const dialog = node('dialog', '', 'tap shortcuts');
   document.body.append(dialog);
   let timer = 0;
   const stop = () => { clearInterval(timer); timer = 0; tap.stop(); };

@@ -27,7 +27,7 @@ const zoom = async (percent) => { await win.evaluate((p) => window.tapdex.textSi
 
 // The words on screen: where each piece is and what colour it is painted.
 const words = () => win.evaluate(() => {
-  const open = [...document.querySelectorAll('dialog[open]')].pop();
+  const open = document.querySelector('.rt-themepop:popover-open') || [...document.querySelectorAll('dialog[open]')].pop();
   const scope = open || document.body;
   // Themes use oklch() and friends, so let the browser turn any colour into the pixel it paints.
   const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -47,18 +47,22 @@ const words = () => win.evaluate(() => {
       if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
       const top = document.elementFromPoint(x, y);
       if (!top || !(el === top || el.contains(top) || (el.tagName === 'OPTION'))) continue;
+      let cut = false; for (let n = el.parentElement; n && !cut; n = n.parentElement) if (getComputedStyle(n).overflowY !== 'visible') { const b = n.getBoundingClientRect(); cut = r.top < b.top - 1 || r.bottom > b.bottom + 1; }
+      if (cut) continue;
+      // Retro CRT shades the outer edge of the window, like a real tube; a line there scrolls up into view.
+      if (document.documentElement.dataset.surface === 'retro' && r.bottom > innerHeight - 18) continue;
       out.push({ key: `${name(el)} “${text.slice(0, 40)}”`, rect: [r.left, r.top, r.width, r.height], c, need: large ? 3 : 4.5, clipText: s.backgroundClip === 'text' || s.webkitBackgroundClip === 'text' });
     }
   };
   const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const text = n.textContent.trim(); const el = n.parentElement;
-    if (!text || !el || ['SCRIPT', 'STYLE', 'OPTION'].includes(el.tagName) || (!open && el.closest('dialog'))) continue;
+    if (!text || !el || ['SCRIPT', 'STYLE', 'OPTION'].includes(el.tagName) || (!open && el.closest('dialog, [popover]'))) continue;
     const range = document.createRange(); range.selectNodeContents(n);
     add(el, [...range.getClientRects()], text);
   }
   for (const el of scope.querySelectorAll('input:not([type=checkbox]):not([type=file]):not([type=range]):not([type=color]), textarea, select')) {
-    if (!open && el.closest('dialog')) continue;
+    if (!open && el.closest('dialog, [popover]')) continue;
     const text = el.tagName === 'SELECT' ? el.selectedOptions[0]?.textContent : el.value;
     if (!text) continue;
     const r = el.getBoundingClientRect();
@@ -100,10 +104,10 @@ const measure = async (items) => app.evaluate(async ({ BrowserWindow }, [list, c
 
 // Cut off, off the window, or on top of each other.
 const layout = () => win.evaluate(() => {
-  const open = [...document.querySelectorAll('dialog[open]')].pop();
+  const open = document.querySelector('.rt-themepop:popover-open') || [...document.querySelectorAll('dialog[open]')].pop();
   const scope = open || document.body;
   const name = (el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/)[0]}` : ''} “${(el.innerText || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 30)}”`;
-  const seen = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility === 'visible' && !el.closest('[hidden], .visually-hidden') && (open || !el.closest('dialog')); };
+  const seen = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility === 'visible' && !el.closest('[hidden], .visually-hidden') && (open || !el.closest('dialog, [popover]')); };
   // Where a thing can actually be seen: what has scrolled out of its box is not on top of anything.
   const box = (el) => {
     let { left, top, right, bottom } = el.getBoundingClientRect();
@@ -128,7 +132,7 @@ const layout = () => win.evaluate(() => {
   return faults;
 });
 
-const closeDialogs = async () => { for (let i = 0; i < 3 && await win.evaluate(() => !!document.querySelector('dialog[open]')); i++) { await win.keyboard.press('Escape'); await win.waitForTimeout(300); } };
+const closeDialogs = async () => { for (let i = 0; i < 3 && await win.evaluate(() => !!document.querySelector('dialog[open], [popover]:popover-open')); i++) { await win.keyboard.press('Escape'); await win.waitForTimeout(300); } };
 const mine = async () => { await closeDialogs(); await win.click('#mode-mine'); if (await win.locator('#welcome-cancel').isVisible()) await win.click('#welcome-cancel'); await win.waitForSelector('#welcome', { state: 'hidden' }); };
 
 const screens = [
@@ -139,7 +143,7 @@ const screens = [
   ['wallet', async () => { await closeDialogs(); await win.click('#mode-wallet'); if (await win.locator('text=Back to the wallet').isVisible()) await win.click('text=Back to the wallet'); await win.waitForSelector('.wallet-home:visible'); }],
   ['wallet-card', async () => { await closeDialogs(); await win.click('#mode-wallet'); if (await win.locator('.wallet-home').isVisible()) await win.locator('.tile').first().click(); await win.waitForSelector('#w-name'); }],
   ['preferences', async () => { await mine(); await win.click('#btn-prefs'); await win.waitForSelector('#prefs[open]'); }],
-  ['theme', async () => { await mine(); await win.click('#btn-theme'); await win.waitForSelector('#themes[open]'); }],
+  ['theme', async () => { await mine(); await win.click('#btn-theme'); await win.waitForSelector('.rt-themepop:popover-open'); }],
   ['help', async () => { await mine(); await win.click('#btn-prefs'); await win.locator('#help-links button').first().click(); await win.waitForSelector('dialog.help[open]'); }],
   ['new-card', async () => { await mine(); await win.click('#btn-new'); await win.waitForSelector('#welcome-name'); }],
 ];
@@ -154,8 +158,16 @@ const screens = [
   for (const who of ['MECARD:N:Doe,John;ORG:Northwind Traders;TEL:5550111;EMAIL:john@example.com;;', 'MECARD:N:Okafor,Adaeze;TEL:5550122;;']) {
     await win.click('text=Add from a link or file…'); await win.fill('dialog.scan input', who); await win.click('text=Add from the link'); await win.waitForSelector('#w-name'); await win.click('text=Back to the wallet');
   }
+  // Does every look reach every part of every screen? (the shared check of recon-theme)
+  const { checkLooks } = await import('../../src/theme/look-check.js');
+  const plain = {};
+  for (const [screen, go] of screens) {
+    await go(); await win.waitForTimeout(350);
+    for (const { part, looks: in_, do: advice } of await win.evaluate(checkLooks)) plain[`${screen}: ${part}`] = `${in_.join(' ')}: ${advice}`;
+  }
   await still();
-  const report = { layout: {}, contrast: {} };
+  const report = { layout: {}, contrast: {}, plain };
+  console.log('\nPARTS A LOOK LEAVES PLAIN'); for (const [k, v] of Object.entries(plain)) console.log(`${k}\n  ${v}`);
 
   // 1. layout and pictures
   for (const [w, h, text] of [[900, 600, 100], [1280, 820, 100], [1920, 1080, 100], [1280, 820, 150], [1920, 1080, 150], [390, 800, 100]]) {
@@ -204,5 +216,5 @@ const screens = [
   for (const [k, v] of bad.slice(0, 80)) console.log(`${k} — ${v.combos} pairs, worst ${v.worst} (needs ${v.need}); e.g. ${v.where.slice(0, 6).join(' ')}`);
   const pairs = {}; for (const v of Object.values(report.contrast)) for (const w of v.where) { const k = w.split('=')[0]; pairs[k] = (pairs[k] || 0) + 1; }
   console.log(`\nWORST PAIRS: ${Object.entries(pairs).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, n]) => `${k}:${n}`).join(' ')}`);
-  assert.equal(Object.keys(report.layout).length + bad.length, 0, 'screens with faults (see above)');
+  assert.equal(Object.keys(report.layout).length + bad.length + Object.keys(plain).length, 0, 'screens with faults (see above)');
 })().catch(async (e) => { console.error(e.message || e); await app?.close().catch(() => {}); process.exit(1); });

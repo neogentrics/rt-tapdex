@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..', '..');
-const { themes } = require('../../src/theme/themes.json');
+const { families } = require('../../src/theme/themes.json');
 const { looks } = require('../../src/theme/looks.json');
 let step = 0; const log = (s) => console.log(`ok ${++step} ${s}`);
 const errors = [];
@@ -75,24 +75,53 @@ const shareWords = async () => { await win.click('#tab-share'); await win.waitFo
   await prefs(); await win.fill('#p-page', ''); await done(); await shareWords(); assert.ok((await copied()).startsWith('https://recontowers.com/tapdex/card/#c='));
   log('your own card page address is used in links, stays after a restart, and can be cleared');
 
-  // every theme and every look
+  // every colour family, light and dark, and every look, from the shared Theme button
   await win.click('#tab-details');
   const seen = new Map();
-  await win.click('#btn-theme');
-  for (const theme of themes) {
-    await win.locator(`#picker .rt-colour[data-value="${theme.id}"]`).click(); await win.waitForTimeout(200);
-    assert.equal((await root_()).theme, theme.id); const p = await paint(); assert.ok(!seen.has(p), `${theme.label} looks the same as ${seen.get(p)}`); seen.set(p, theme.label);
+  const popup = () => win.click('#btn-theme').then(() => win.waitForSelector('.rt-themepop:popover-open'));
+  const pick = async (selector) => { await win.locator(`.rt-themepop ${selector}`).click(); await win.waitForTimeout(200); };
+  await popup();
+  for (const mode of ['light', 'dark']) {
+    await pick(`.rt-mode[data-value="${mode}"]`);
+    for (const family of families) {
+      await pick(`.rt-colour[data-value="${family.id}"]`);
+      const d = await root_(); assert.equal(d.theme, family[mode]); assert.equal(d.mode, mode);
+      const p = await paint(); assert.ok(!seen.has(p), `${family.label} ${mode} looks the same as ${seen.get(p)}`); seen.set(p, `${family.label} ${mode}`);
+    }
   }
-  log(`all ${themes.length} themes change the window`);
+  log(`all ${families.length} colour families change the window, light and dark`);
+  const [first] = families;
+  await pick(`.rt-colour[data-value="${first.id}"]`); await pick('.rt-mode[data-value="auto"]');
+  for (const scheme of ['light', 'dark', 'light']) {
+    await win.emulateMedia({ colorScheme: scheme }); await win.waitForTimeout(400);
+    assert.equal((await root_()).theme, first[scheme], `on Auto, a ${scheme} system gives the ${scheme} version`);
+  }
+  await win.emulateMedia({ colorScheme: null }); log('Auto follows the system between light and dark');
   const byLook = new Map();
   for (const look of looks) {
-    await win.locator(`#picker .rt-look[data-value="${look.id}"]`).click(); await win.waitForTimeout(200);
-    const d = await root_(); byLook.set(look.label, `${await paint()} ${d.surface ?? ''}`);
+    await pick(`.rt-look[data-value="${look.id}"]`);
+    const d = await root_(); assert.equal(d.surface, look.id); byLook.set(look.label, `${await paint()} ${d.surface ?? ''}`);
   }
   const same = [...byLook].filter(([n, v]) => [...byLook].some(([m, w]) => m !== n && v === w)).map(([n]) => n);
   console.log(`   looks that paint the main window and its main button alike: ${same.join(', ') || 'none'}`);
-  const last = await root_(); await win.click('#t-close'); await restart();
-  assert.deepEqual(await root_(), last); log('the chosen theme and look are still on after a restart');
+  await win.keyboard.press('Escape'); await win.waitForSelector('.rt-themepop', { state: 'hidden' });
+  const last = await root_(); await restart();
+  assert.deepEqual(await root_(), last); assert.equal(settings().mode, 'auto'); log('the chosen colours, Auto and look are still on after a restart');
+
+  // a saved theme that was taken out is named once, and its family used
+  await app.close();
+  const before = settings(); delete before.mode; fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...before, theme: 'dusk' }));
+  await start();
+  assert.equal((await root_()).theme, 'plum');
+  await win.waitForSelector('#toast.on >> text=Dusk is now Plum');
+  await restart(); await win.waitForTimeout(500);
+  assert.equal(await win.locator('#toast.on').count(), 0); assert.equal(settings().theme, 'plum'); log('a theme that was taken out is named once, and Plum takes its place');
+
+  // the support button opens the page in the person's own browser
+  await app.evaluate(({ shell }) => { globalThis.opened = []; shell.openExternal = async (url) => { globalThis.opened.push(url); }; });
+  await prefs(); assert.equal((await win.textContent('#btn-patreon')).trim(), 'Support us on Patreon'); await win.focus('#btn-patreon'); await win.keyboard.press('Enter'); await win.waitForTimeout(400);
+  assert.deepEqual(await app.evaluate(() => globalThis.opened), ['https://www.patreon.com/ReconTowersSoftware']); await done();
+  log('Support us on Patreon opens the page outside the app, from the keyboard');
 
   await app.close();
   assert.deepEqual(errors, []); log('no errors in the window');

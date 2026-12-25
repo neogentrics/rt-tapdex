@@ -24,7 +24,7 @@ function topic(text) {
 }
 
 export function setUpHelp({ phone }) {
-  const dialog = node('dialog'); dialog.className = 'help'; dialog.setAttribute('aria-labelledby', 'help-title'); document.body.append(dialog);
+  const dialog = node('dialog'); dialog.className = 'help shortcuts'; dialog.setAttribute('aria-labelledby', 'help-title'); document.body.append(dialog);
   const pages = {
     help: ['How to use RT TapDex', () => {
       const nav = node('div'); nav.className = 'row help-topics'; const body = node('div');

@@ -64,7 +64,7 @@ let step = 0; const log = (s) => console.log(`ok ${++step} ${s}`);
 
   await app.close(); app = await launch(); win = await app.firstWindow();
   await win.waitForSelector('#f-name'); assert.equal(await win.inputValue('#f-name'), 'Ana Rivera'); assert.equal(await win.locator('#cards li').count(), 1); log('after a restart the card is still there');
-  assert.equal(await win.evaluate(() => document.documentElement.dataset.theme), 'dusk');
+  assert.equal(await win.evaluate(() => document.documentElement.dataset.theme), 'plum');
   await win.click('#btn-delete', { trial: true });
   await app.close();
   const real = errors.filter((e) => !/Autofill|DevTools/.test(e)); assert.deepEqual(real, [], `the window reported errors: ${real.join(' | ')}`);

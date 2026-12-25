@@ -17,7 +17,7 @@ export function createDesigner(host, { getCard, setCard, getInfo, fail }) {
   const canvas = el('canvas', { class: 'design-canvas', width: FACE_W, height: FACE_H, tabindex: '0', 'aria-label': 'Card design. Pick an item and drag it, or use the arrow keys to move it. Delete removes it.' });
   const ctx = canvas.getContext('2d');
   const bar = el('div', { class: 'design-bar', role: 'toolbar', 'aria-label': 'Design tools' });
-  const panel = el('div', { class: 'design-panel' });
+  const panel = el('div', { class: 'design-panel look-card' });
   const stage = el('div', { class: 'design-stage' }, canvas);
   host.append(bar, el('div', { class: 'design-main' }, stage, panel));
 

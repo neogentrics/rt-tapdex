@@ -10,7 +10,7 @@ export function setUpSync({ toast, fail, flush, reload, forms }) {
   const line = node('p', '', 'hint'); line.setAttribute('role', 'status');
   const row = node('div', '', 'row');
   box.append(line, row);
-  const dialog = node('dialog', '', 'sync'); document.body.append(dialog);
+  const dialog = node('dialog', '', 'sync shortcuts'); document.body.append(dialog);
   forms?.add(dialog, { dismiss: '.cancel' });     // closing with a passphrase typed asks first
   const button = (label, run, cls) => { const b = node('button', label, cls); b.addEventListener('click', () => Promise.resolve(run()).catch(fail)); return b; };
 

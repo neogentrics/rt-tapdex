@@ -35,11 +35,21 @@ function listFiles(folder, within = '') {
 class Refused extends Error {}
 const refuse = (reason) => { throw new Refused(reason); };
 
-function checkStylesheet(name, css) {
+// A picture a stylesheet names has to be a drawing and nothing else.
+function checkPicture(name, svg) {
+  if (/<script|<foreignObject|<!ENTITY|\son\w+\s*=|href\s*=|@import|url\(\s*['"]?(?!#|data:)/i.test(svg)) refuse(`${name} is more than a drawing`);
+}
+
+function checkStylesheet(name, css, contents) {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  if (/@import\b/i.test(bare)) refuse(`${name} imports another file`);
+  // Only looks.css gathers the others, each by the name of a file in this copy.
+  const gathered = name === 'looks.css' ? bare.replace(/@import\s+url\(\s*"([A-Za-z0-9_-]+\.css)"\s*\)\s*;/g, (line, file) => (contents.has(file) ? '' : line)) : bare;
+  if (/@import\b/i.test(gathered)) refuse(`${name} imports another file`);
   for (const [, target] of bare.matchAll(/url\(\s*['"]?([^'")]*)/gi)) {
-    if (!/^(data:|#)/i.test(target.trim())) refuse(`${name} reaches for something outside itself`);
+    const to = target.trim();
+    if (/^(data:|#)/i.test(to)) continue;
+    // Its own files only, by name: a picture from the same copy, or (in looks.css) another stylesheet of it.
+    if (!contents.has(to)) refuse(`${name} reaches for something outside itself`);
   }
 }
 
@@ -87,7 +97,8 @@ function readSharedTheme(folder = FOLDER) {
     const place = (n) => (path.basename(n) === 'theme.css' ? 0 : path.basename(n) === 'buttons.css' ? 2 : 1);
     const sheets = [...contents.keys()].filter((n) => n.endsWith('.css')).sort((a, b) => place(a) - place(b) || a.localeCompare(b));
     if (!sheets.length) refuse('it holds no stylesheet');
-    const css = sheets.map((name) => { const text = contents.get(name).toString('utf8'); checkStylesheet(name, text); return `/* ${name} */\n${text}`; }).join('\n');
+    for (const [name, data] of contents) if (name.endsWith('.svg')) checkPicture(name, data.toString('utf8'));
+    const css = sheets.map((name) => { const text = contents.get(name).toString('utf8'); checkStylesheet(name, text, contents); return `/* ${name} */\n${text}`; }).join('\n');
     const { coloured, ...found } = offered(css);
     if (!contents.has(LIST)) refuse('it holds no list of themes');
     const list = readThemeList(contents.get(LIST).toString('utf8'));
