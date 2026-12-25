@@ -38,8 +38,8 @@ test('a half-written or damaged card file is skipped, not a crash', () => {
 
 test('settings keep only known keys with sane values', () => {
   const s = fresh();
-  s.setSettings({ theme: 'dusk', evil: 'x', look: 'x'.repeat(500), crystal: 'false', motion: 'full' });
-  assert.deepEqual(s.settings(), { theme: 'dusk', crystal: 'false', motion: 'full' });
+  s.setSettings({ theme: 'dusk', mode: 'auto', evil: 'x', look: 'x'.repeat(500), crystal: 'false', motion: 'full' });
+  assert.deepEqual(s.settings(), { theme: 'dusk', mode: 'auto', crystal: 'false', motion: 'full' });
 });
 
 test('importing keeps the card but a saved copy always gets its own id', () => {

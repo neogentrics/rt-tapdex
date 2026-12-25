@@ -26,6 +26,8 @@ async function start() {
 }
 const dialogText = (win) => win.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.innerText).join('\n'));
 
+const released = [...fs.readFileSync(path.join(__dirname, '..', '..', 'CHANGELOG.md'), 'utf8').matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1]);
+
 (async () => {
   let { app, win } = await start();
   assert.equal(await dialogText(win), '', 'a first run shows no window');
@@ -33,11 +35,11 @@ const dialogText = (win) => win.evaluate(() => [...document.querySelectorAll('di
   await win.fill('#welcome-name', 'Ana Rivera'); await win.locator('#welcome-templates button').first().click(); await win.waitForSelector('#f-name');
   await app.close();
 
-  fs.writeFileSync(settingsFile, JSON.stringify({ ...settings(), seenVersion: '0.7.0' }));
+  fs.writeFileSync(settingsFile, JSON.stringify({ ...settings(), seenVersion: released[2] }));
   ({ app, win } = await start());
   let text = await dialogText(win);
   assert.ok(text.includes(`What’s new in ${version}`), `after an update the window shows; got: ${text.slice(0, 200)}`);
-  assert.ok(/What’s new\./.test(text) && !text.includes('Your wallet.'), 'it lists only what is newer than the version last seen');
+  assert.ok(text.includes(`Version ${released[1]}`) && !text.includes(`Version ${released[2]}`), `it lists only what is newer than the version last seen; got: ${text.slice(0, 400)}`);
   await win.screenshot({ path: path.join(shots, 'news-1.png') });
   await win.keyboard.press('Escape'); await win.waitForTimeout(300);
   assert.equal(await dialogText(win), '', 'Escape closes it');

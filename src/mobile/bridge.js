@@ -11,7 +11,7 @@ const { due } = require('../main/core/whats-new-notes/notes');
 const { createWallet } = require('../shared/walletstore');
 const { createPhoneSync } = require('./sync');
 
-const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16, seenVersion: 40, companyLookup: 5 };
+const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, mode: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16, seenVersion: 40, companyLookup: 5 };
 const RELEASES_API = 'https://api.github.com/repos/neogentrics/rt-tapdex-releases/releases/latest';
 const RELEASES_PAGE = 'https://github.com/neogentrics/rt-tapdex-releases/releases';
 const SIX_HOURS = 6 * 60 * 60 * 1000;

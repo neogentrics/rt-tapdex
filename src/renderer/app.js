@@ -12,7 +12,9 @@ import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
 import { newCard, cleanUrl, LINK_FIELDS, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
 import { drawFace, loadPictures } from '../shared/draw.js';
-import { mountPicker, applyChoice, cleanChoice } from '../theme/picker.js';
+import { applyChoice, cleanChoice, followSystem, replacedTheme } from '../theme/picker.js';
+import { mountThemeButton } from '../theme/theme-button.js';
+import { utilityButton } from '../theme/shell.js';
 import themes from '../theme/themes.json';
 import looks from '../theme/looks.json';
 import { createUpdateNotice } from '../main/core/update-notice/update-notice.js';
@@ -212,20 +214,30 @@ const importFile = async () => { try { const c = await api(window.tapdex.share.i
 $('btn-open').addEventListener('click', importFile);
 
 // ---------- preferences ----------
-let picker = null;
-function openThemes() {
-  const c = cleanChoice({ theme: state.settings.theme || 'dusk', look: state.settings.look || 'solid', crystal: state.settings.crystal === true || state.settings.crystal === 'true', font: 'theme' }, lists);
-  if (!picker) { picker = mountPicker($('picker'), { themes, looks, fonts: { families: [], defaults: [] }, sections: ['colours', 'looks'], choice: c, onChange: async (choice) => { applyChoice(document.documentElement, choice, lists); state.settings = await api(window.tapdex.settings.set({ theme: choice.theme, look: choice.look, crystal: !!choice.crystal })); } }); }
-  $('themes').showModal();
+// The saved theme as a whole choice. A card saved before there was Light, Dark or Auto keeps the version it had.
+const savedChoice = () => cleanChoice({ theme: state.settings.theme || 'dusk', mode: state.settings.mode, look: state.settings.look || 'solid', crystal: state.settings.crystal === true || state.settings.crystal === 'true', font: 'theme' }, lists);
+const wear = (choice) => applyChoice(document.documentElement, choice, lists);
+const keep = async (choice) => { state.settings = await api(window.tapdex.settings.set({ theme: choice.theme, mode: choice.mode, look: choice.look, crystal: !!choice.crystal })); };
+let themeButton = null;
+// The Theme button and its pop-up are the same in every app of the suite.
+async function startTheme() {
+  const gone = state.settings.theme && !state.settings.mode ? replacedTheme(state.settings.theme, themes) : null;
+  const choice = savedChoice();
+  wear(choice);
+  themeButton = mountThemeButton($('btn-theme'), { themes, looks, fonts: { families: [], defaults: [] }, sections: ['colours', 'looks'], choice, onChange: (next) => { wear(next); keep(next).catch(fail); } });
+  followSystem(() => wear(savedChoice()));
+  if (gone) { await keep(choice); toast(`${gone.from.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')} is now ${gone.family.label}. You can change it under Theme.`); }
 }
-$('btn-theme').addEventListener('click', openThemes);
-$('t-close').addEventListener('click', () => $('themes').close());
 function openPrefs() {
   $('p-motion').value = state.settings.motion || 'full'; $('p-page').value = state.settings.pageUrl || ''; $('p-size').value = state.settings.textSize || '100';
   $('p-lookup').checked = state.settings.companyLookup === true;
   $('prefs').showModal();
 }
-$('btn-prefs').addEventListener('click', openPrefs);
+{ const b = utilityButton('preferences', { onClick: openPrefs, keys: 'Ctrl+,' }); b.id = 'btn-prefs'; $('btn-prefs').replaceWith(b); }
+// Support is a link and nothing more. It is left out on iPhone, whose store does not allow it.
+const PATREON = 'https://www.patreon.com/ReconTowersSoftware';
+$('btn-patreon').hidden = window.tapdex.platform === 'ios';
+$('btn-patreon').addEventListener('click', () => api(window.tapdex.openExternal(PATREON)).catch(fail));
 const applyTextSize = () => window.tapdex.textSize?.(Number(state.settings.textSize) || 100);
 $('p-lookup').addEventListener('change', async () => { try { state.settings = await api(window.tapdex.settings.set({ companyLookup: $('p-lookup').checked })); wallet.redrawReach(); } catch (e) { fail(e); } });
 $('p-size').addEventListener('change', async () => { try { state.settings = await api(window.tapdex.settings.set({ textSize: $('p-size').value })); applyTextSize(); } catch (e) { fail(e); } });
@@ -246,7 +258,6 @@ function closeOnOutside(dialog, close = () => dialog.close()) {
   dialog.addEventListener('pointerdown', (e) => { downOutside = outside(e); });
   dialog.addEventListener('click', (e) => { if (downOutside && outside(e)) close(); downOutside = false; });
 }
-closeOnOutside($('themes'));
 closeOnOutside($('prefs'), () => $('p-close').click());
 // The card page address and the motion choice take effect on Done, so leaving Preferences another way asks first if one was changed.
 forms.add($('prefs'), { dismiss: '', changed: () => $('p-page').value.trim() !== (state.settings.pageUrl || '') || $('p-motion').value !== (state.settings.motion || 'full') });
@@ -335,6 +346,7 @@ $('btn-check').addEventListener('click', async () => {
 // ---------- what's new ----------
 const CHANGES_ONLINE = 'https://github.com/neogentrics/rt-tapdex/blob/main/CHANGELOG.md';
 const whatsNew = window.RTWhatsNew.create({ openOnline: () => api(window.tapdex.openExternal(CHANGES_ONLINE)).catch(fail) });
+document.getElementById('whatsNew')?.classList.add('shortcuts');   // the class every look knows a window by
 // As the app opens it shows only after an update; asked for from Help or Preferences it shows this version's notes.
 async function showWhatsNew(onStart) {
   const notes = await api(window.tapdex.whatsNew(onStart));
@@ -358,7 +370,7 @@ window.tapdex.onMenu(async (name) => {
 // ---------- start ----------
 async function start() {
   state.settings = await api(window.tapdex.settings.get());
-  applyChoice(document.documentElement, cleanChoice({ theme: state.settings.theme || 'dusk', look: state.settings.look || 'solid', crystal: state.settings.crystal === true || state.settings.crystal === 'true', font: 'theme' }, lists), lists);
+  await startTheme();
   applyTextSize();
   const list = await api(window.tapdex.cards.list());
   if (list.length) await openCard(list[0].id);

@@ -2,6 +2,22 @@
 
 What changed in each version of RT TapDex.
 
+## [0.10.0] - 2026-12-24
+
+### In short
+- The new Recon Towers themes: 14 colour families, each with a light and a dark version, and Light, Dark or Auto (follow your device) as a choice of its own.
+- The looks are drawn again: brushed steel, neon tubes, an old monitor, tin foil and more, now over the whole window.
+- The Theme button is the same as in the other Recon Towers apps.
+- A "Support us on Patreon" button in Preferences, under About.
+
+### Added
+- Light, Dark or Auto. Your choice of colours is kept when the light changes.
+- "Support us on Patreon" (not on iPhone).
+
+### Changed
+- Shared theme v0.12.1. Nine old theme names were replaced by the family closest to them; the app says so once (for example, Dusk is now Plum).
+- The Theme button opens the suite's shared colour and look picker; the Preferences button is the suite's shared one.
+
 ## [0.9.2] - 2026-12-24
 
 ### In short

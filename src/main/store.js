@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { cleanCard, newId, ID } = require('../shared/card');
 
-const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16, seenVersion: 40, companyLookup: 5 };
+const SETTING_KEYS = { theme: 40, look: 40, crystal: 5, mode: 5, font: 60, pageUrl: 300, motion: 10, textSize: 3, mainCardId: 16, seenVersion: 40, companyLookup: 5 };
 
 function writeAtomic(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });

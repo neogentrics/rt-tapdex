@@ -2,7 +2,7 @@
 const node = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; if (tag === 'button') n.type = 'button'; return n; };
 
 export function createOffer({ toast, fail, keep }) {
-  const dialog = node('dialog', '', 'tap');
+  const dialog = node('dialog', '', 'tap shortcuts');
   document.body.append(dialog);
   return function offer(found) {
     const person = found.card?.person ?? found.person;

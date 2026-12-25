@@ -69,13 +69,13 @@ async function contrasts(win, selectors) {
   }
   console.log(bad.join('\n'));
   assert.deepEqual(bad, []); log(`the selected tab is readable in all ${themes.length} themes and ${looks.length} looks`);
-  for (const [theme, tone, look] of [['dark', 'dark', 'solid'], ['forest', 'dark', 'crystal'], ['dusk', 'dark', 'glass']]) {
+  for (const [theme, tone, look] of [['dark', 'dark', 'solid'], ['forest', 'dark', 'crystal'], ['plum', 'dark', 'glass']]) {
     await win.evaluate(([id, t, surface]) => { const d = document.documentElement.dataset; d.theme = id; d.tone = t; d.surface = surface; }, [theme, tone, look]);
     await win.screenshot({ path: path.join(shots, `f2-${theme}-${look}.png`) });
   }
 
   // #5: the Theme button, and clicking outside closes pop-ups
-  await win.click('#btn-theme'); await win.waitForSelector('#themes[open]'); await win.mouse.click(10, 10); await win.waitForSelector('#themes[open]', { state: 'hidden' });
+  await win.click('#btn-theme'); await win.waitForSelector('.rt-themepop:popover-open'); await win.mouse.click(10, 300); await win.waitForSelector('.rt-themepop', { state: 'hidden' });
   await win.click('#btn-prefs'); await win.waitForSelector('#prefs[open]'); await win.mouse.click(10, 10); await win.waitForSelector('#prefs[open]', { state: 'hidden' });
   log('the Theme button opens the colours, and Theme and Preferences close on a click outside');
   await win.click('#btn-prefs'); await win.fill('#p-page', 'https://example.test/card/'); await win.keyboard.press('Escape');

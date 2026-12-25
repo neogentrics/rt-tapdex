@@ -7,7 +7,7 @@
 
 const THEME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const HEX = /^#[0-9a-f]{6}$/i;
-const LIST_VERSION = 1;
+const LIST_VERSION = 2;
 const isLabel = (value) => typeof value === 'string' && value.trim() !== '' && value.length <= 80 && !/[\u0000-\u001f]/.test(value);
 
 // The suite's list of themes, checked: { groups: [{ id, label }], themes: [{ id, label, tone, group, flat, aliases, swatch }] }.

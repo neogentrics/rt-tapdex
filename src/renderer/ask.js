@@ -3,7 +3,7 @@ const node = (tag, text, cls) => { const n = document.createElement(tag); if (te
 
 export function askDiscard() {
   return new Promise((resolve) => {
-    const dialog = node('dialog', '', 'ask'); dialog.setAttribute('aria-label', 'Unsaved typing');
+    const dialog = node('dialog', '', 'ask shortcuts'); dialog.setAttribute('aria-label', 'Unsaved typing');
     const row = node('div', '', 'row');
     const keep = node('button', 'Keep editing', 'big-btn'), drop = node('button', 'Throw away');
     keep.addEventListener('click', () => dialog.close()); drop.addEventListener('click', () => dialog.close('throw'));

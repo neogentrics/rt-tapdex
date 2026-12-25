@@ -38,7 +38,7 @@ function designCanvas(entry, side = 'front', scale = 1) {
 
 export function createWallet(host, { toast, fail, forms, settings = () => ({}), onChange = () => {} }) {
   const view = { list: [], query: '', group: '', tag: '', open: null, timer: 0, edits: 0, saved: 0 };
-  const dialog = el('dialog', { class: 'scan', 'aria-label': 'Add a card' });
+  const dialog = el('dialog', { class: 'scan shortcuts', 'aria-label': 'Add a card' });
   document.body.append(dialog);
   const close = () => { stopCamera(); dialog.close(); dialog.replaceChildren(); };
   dialog.addEventListener('close', () => stopCamera());
@@ -56,7 +56,7 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     button('Scan a QR code…', () => scanCode().catch(fail)),
     button('Add from a link or file…', () => fromDigital()),
     button('Type one in', () => openNew({ source: 'typed' })));
-  const home = el('div', { class: 'wallet-home' }, adders, el('div', { class: 'wallet-filters' }, search, groupSel, tagSel), note, grid);
+  const home = el('div', { class: 'wallet-home screen' }, adders, el('div', { class: 'wallet-filters' }, search, groupSel, tagSel), note, grid);
   const detail = el('div', { class: 'wallet-detail', hidden: true });
   host.append(home, detail);
 
@@ -74,7 +74,7 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     const found = view.list.filter((e) => matches(e, view.query, { group: view.group, tag: view.tag }));
     note.textContent = !view.list.length ? 'No cards yet. Add one from a picture, the camera, a QR code, a link or a file, or type it in. They stay on this device.' : !found.length ? 'Nothing matches.' : `${found.length} of ${view.list.length}`;
     grid.replaceChildren(...found.map((e) => {
-      const pic = e.thumb ? el('img', { src: e.thumb, alt: '' }) : e.design ? designCanvas(e, 'front', 0.3) : el('div', { class: 'no-pic', text: (e.person.name || '?').slice(0, 1).toUpperCase() });
+      const pic = e.thumb ? el('img', { src: e.thumb, alt: '' }) : e.design ? designCanvas(e, 'front', 0.3) : el('div', { class: 'no-pic', 'data-look-plain': '', text: (e.person.name || '?').slice(0, 1).toUpperCase() });
       return el('li', {}, el('button', { type: 'button', class: 'tile', onclick: () => open(e.id).catch(fail) }, pic,
         el('span', { class: 'name', text: e.person.name || 'No name' }), el('span', { class: 'sub', text: e.person.company || e.person.title || '' })));
     }));
@@ -98,7 +98,7 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     const flipBtn = button('Show the back', () => { side = side === 'front' ? 'back' : 'front'; drawFaceView(); });
     const hasBack = !!entry.back || !!entry.design;
     function drawFaceView() {
-      face.replaceChildren(entry[side] ? el('img', { src: entry[side], alt: `The ${side} of the card` }) : entry.design ? designCanvas(entry, side) : el('div', { class: 'no-pic', text: 'No picture' }));
+      face.replaceChildren(entry[side] ? el('img', { src: entry[side], alt: `The ${side} of the card` }) : entry.design ? designCanvas(entry, side) : el('div', { class: 'no-pic', 'data-look-plain': '', text: 'No picture' }));
       flipBtn.textContent = side === 'front' ? 'Show the back' : 'Show the front'; flipBtn.hidden = !hasBack;
     }
     drawFaceView();
@@ -132,7 +132,7 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
         el('div', { class: 'detail-picture' }, face, el('div', { class: 'row' }, flipBtn,
           entry.front ? button('Pick the photo or logo…', () => pickPhoto(entry).catch(fail)) : null),
           entry.photo ? el('div', { class: 'row' }, el('img', { class: 'contact-photo', src: entry.photo, alt: 'Photo or logo for the contact' }), button('Remove', () => { entry.photo = ''; save().then(() => show(entry)).catch(fail); })) : null),
-        el('div', { class: 'form' },
+        el('div', { class: 'form screen' },
           el('div', { class: 'row' },
             button('Save to contacts', async () => { try { await save(); const r = await api(window.tapdex.wallet.toContacts(entry.id)); if (r?.message) toast(r.message); } catch (e) { fail(e); } }, 'big-btn'),
             button(onPhone() ? 'Send contact file…' : 'Save contact file…', async () => { try { await save(); const r = await api(window.tapdex.wallet.contactFile(entry.id)); if (r?.saved) toast('Contact file saved.'); } catch (e) { fail(e); } }),
