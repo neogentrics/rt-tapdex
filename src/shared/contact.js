@@ -31,7 +31,7 @@ function matches(entry, query = '', { group = '', tag = '' } = {}) {
   if (group && !entry.groups.includes(group)) return false;
   if (tag && !entry.tags.includes(tag)) return false;
   const p = entry.person;
-  const hay = fold([p.name, p.title, p.company, p.phone, p.email, p.website, p.location, entry.notes, ...entry.tags, ...entry.groups].join(' \n '));
+  const hay = fold([p.name, p.title, p.company, p.phone, p.email, p.website, p.location, ...p.social.map((s) => `${s.kind} ${s.url}`), entry.notes, ...entry.tags, ...entry.groups].join(' \n '));
   const digits = p.phone.replace(/\D/g, '');
   return fold(query).split(/\s+/).filter(Boolean).every((w) => hay.includes(w) || (/^\d{3,}$/.test(w) && digits.includes(w)));
 }

@@ -1,11 +1,13 @@
 // The wallet: other people's cards. Photograph or open one, straighten it, read it, keep it, find it again.
 import { findCorners, warp, outputSize } from '../shared/warp.js';
-import { readCard } from '../shared/readcard.js';
+import { readCard, withCode } from '../shared/readcard.js';
+import { SITES } from '../shared/social.js';
+import { linkEditor } from './links.js';
 import { matches, fromCard } from '../shared/contact.js';
 import jsQR from 'jsqr';
 import { readText, isOpenable } from '../shared/incoming.js';
 import { drawFace, loadPictures } from '../shared/draw.js';
-import { FIELDS, FIELD_LABELS, FACE_W, FACE_H } from '../shared/card.js';
+import { FIELDS, FIELD_LABELS, LINK_FIELDS, cleanUrl, FACE_W, FACE_H } from '../shared/card.js';
 
 const el = (tag, props = {}, ...kids) => {
   const n = document.createElement(tag);
@@ -103,9 +105,12 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     }
     drawFaceView();
     const fields = el('div', { class: 'fields' }, ...FIELDS.map((key) => {
-      const input = el('input', { type: 'text', id: `w-${key}`, maxlength: '200', autocomplete: 'off', oninput: () => { entry.person = { ...entry.person, [key]: input.value }; later(); } });
+      const warn = el('span', { class: 'bad', 'aria-live': 'polite' });
+      const check = () => { warn.textContent = LINK_FIELDS.includes(key) && input.value && !cleanUrl(input.value) ? 'Not saved: use a secure web address (https).' : ''; };
+      const input = el('input', { type: 'text', id: `w-${key}`, maxlength: '200', autocomplete: 'off', oninput: () => { entry.person = { ...entry.person, [key]: input.value }; check(); later(); } });
       input.value = entry.person?.[key] ?? '';
-      return el('label', { class: 'field' }, el('span', { text: FIELD_LABELS[key] }), input);
+      check();
+      return el('label', { class: 'field' }, el('span', { text: FIELD_LABELS[key] }), input, warn);
     }));
     const list = (label, key) => {
       const input = el('input', { type: 'text', id: `w-${key}`, maxlength: '400', autocomplete: 'off', oninput: () => { entry[key] = input.value.split(',').map((s) => s.trim()).filter(Boolean); later(); } });
@@ -125,7 +130,9 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     }
     view.drawReach = drawReach;
     drawReach(); fields.addEventListener('input', drawReach);
-    const links = (entry.person.social ?? []).map((s) => el('li', {}, `${s.kind}: `, el('a', { href: s.url, text: s.url, onclick: (ev) => { ev.preventDefault(); window.tapdex.openExternal(s.url); } })));
+    entry.person.social ??= [];
+    const links = el('div', { class: 'social-box' });
+    linkEditor(links, { links: () => entry.person.social, onChange: later, toast, addId: 'w-social-add', open: (url) => api(window.tapdex.openExternal(url)).catch(fail) });
     detail.append(
       el('div', { class: 'row' }, button('‹ Back to the wallet', () => back().catch(fail))),
       el('div', { class: 'detail-cols' },
@@ -137,7 +144,7 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
             button('Save to contacts', async () => { try { await save(); const r = await api(window.tapdex.wallet.toContacts(entry.id)); if (r?.message) toast(r.message); } catch (e) { fail(e); } }, 'big-btn'),
             button(onPhone() ? 'Send contact file…' : 'Save contact file…', async () => { try { await save(); const r = await api(window.tapdex.wallet.contactFile(entry.id)); if (r?.saved) toast('Contact file saved.'); } catch (e) { fail(e); } }),
             button('Delete', async () => { if (!confirm(`Delete ${entry.person.name || 'this card'} from the wallet? This cannot be undone.`)) return; try { clearTimeout(view.timer); view.timer = 0; view.open = null; view.saved = view.edits; onChange(); await api(window.tapdex.wallet.remove(entry.id)); await back(); } catch (e) { fail(e); } })),
-          reach, fields, links.length ? el('ul', { class: 'links' }, ...links) : null,
+          reach, fields, el('fieldset', { class: 'group' }, el('legend', { text: 'Social links' }), links),
           list('Groups', 'groups'), list('Tags', 'tags'),
           el('label', { class: 'field' }, el('span', { text: 'Notes, such as where you met' }), notes))));
   }
@@ -259,6 +266,29 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     });
   }
 
+  // A name on its own ("@ana") does not say which site it is on, so the person is asked. What they leave out is returned, to be kept.
+  function askSite(handle) {
+    return new Promise((resolve) => {
+      const pick = el('select', { 'aria-label': 'Which site' }, el('option', { value: '', text: 'Choose the site\u2026' }), ...SITES.filter((s) => s.make(handle)).map((s) => el('option', { value: s.kind, text: s.kind })));
+      const done = (v) => { dialog.removeEventListener('cancel', esc); close(); resolve(v); };
+      const esc = () => done('');
+      dialog.addEventListener('cancel', esc);
+      dialog.replaceChildren(el('h2', { text: `Which site is @${handle} on?` }), el('p', { class: 'hint', text: 'The card does not say.' }), pick,
+        el('div', { class: 'row' }, button('Add the link', () => { if (pick.value) done(pick.value); else toast('Choose the site first.'); }, 'big-btn'), button('Not a link', () => done(''), 'cancel')));
+      dialog.showModal();
+    });
+  }
+  async function askHandles(person) {
+    const left = [];
+    for (const handle of person.handles ?? []) {
+      const kind = await askSite(handle);
+      const url = kind ? SITES.find((s) => s.kind === kind).make(handle) : '';
+      if (url) person.social.push({ kind, url }); else left.push(`@${handle}`);
+    }
+    delete person.handles;
+    return left.length ? `On the card: ${left.join(', ')}` : '';
+  }
+
   async function adjust(photo) {
     const front = await straighten(photo, 'The front of the card');
     if (!front) return;
@@ -271,7 +301,10 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     try {
       for (const c of [front, backSide]) if (c) lines = lines.concat(await api(window.tapdex.read.lines(jpeg(c, 0.92))));
     } catch (e) { fail(e); } finally { close(); }
-    await openNew({ person: readCard(lines), source: 'scan', thumb: thumbOf(front) }, { front: jpeg(front), back: backSide ? jpeg(backSide) : '' });
+    const code = codeIn(front) || (backSide ? codeIn(backSide) : '') || codeIn(photo);
+    const { person, notes } = withCode(readCard(lines), code);
+    const left = await askHandles(person);
+    await openNew({ person, notes: [notes, left].filter(Boolean).join('\n'), source: 'scan', thumb: thumbOf(front) }, { front: jpeg(front), back: backSide ? jpeg(backSide) : '' });
     toast('Check what was read and fix anything that is wrong.');
   }
 
@@ -322,7 +355,8 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     if (!flat) return null;
     dialog.replaceChildren(el('h2', { text: 'Reading the card\u2026' }), el('p', { class: 'hint', text: 'This happens on your device.' })); dialog.showModal();
     let person = {};
-    try { person = readCard(await api(window.tapdex.read.lines(jpeg(flat, 0.92)))); } catch (e) { fail(e); } finally { close(); }
+    try { person = withCode(readCard(await api(window.tapdex.read.lines(jpeg(flat, 0.92)))), codeIn(flat) || codeIn(photo)).person; } catch (e) { fail(e); } finally { close(); }
+    await askHandles(person);
     const how = await ask('How should your new card look?', 'Use the photo as the front of the card, or start from one of the app\u2019s designs with the details filled in. Either way you can change everything afterwards.', [['Keep my design', 'photo'], ['Use an app design', 'template'], ['Cancel', null]]);
     return how ? { flat, person, how } : null;
   }

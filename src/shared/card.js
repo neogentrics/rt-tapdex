@@ -2,13 +2,13 @@
 // The card: who it is for (person) and how it looks (design: a front and a back made of items). Pure data, checked here, so the
 // window, the files and the web page all agree on what a card is. Sizes are fractions of the card (0 to 1), so a card looks the same
 // at any size and on any screen.
+const { SOCIAL_KINDS } = require('./social');
 const CARD_VERSION = 1;
 const RATIO = 3.5 / 2;                         // a standard card, 3.5 by 2 inches
 const FACE_W = 1050, FACE_H = 600;             // pixels a face is drawn at
 const FIELDS = ['name', 'title', 'company', 'phone', 'email', 'website', 'portfolio', 'video', 'location'];
 const FIELD_LABELS = { name: 'Name', title: 'Job title', company: 'Company', phone: 'Phone', email: 'Email', website: 'Website', portfolio: 'Portfolio link', video: 'Video link', location: 'Location' };
 const LINK_FIELDS = ['website', 'portfolio', 'video'];
-const SOCIAL_KINDS = ['LinkedIn', 'Instagram', 'X', 'GitHub', 'Facebook', 'YouTube', 'TikTok', 'Other'];
 const FINISHES = ['matte', 'metallic', 'crystal', 'glass'];
 const FONTS = ['sans', 'serif', 'mono'];
 const MAX = { field: 200, text: 300, items: 40, social: 12, url: 500, name: 60, picture: 2_500_000, pictures: 7_000_000 };

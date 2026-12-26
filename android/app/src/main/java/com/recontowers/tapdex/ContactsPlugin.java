@@ -5,11 +5,13 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.provider.ContactsContract;
 import android.util.Base64;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.ArrayList;
+import org.json.JSONObject;
 
 /**
  * Opens the phone's own "new contact" screen with the details filled in. The person saves it (or not) there,
@@ -35,6 +37,17 @@ public class ContactsPlugin extends Plugin {
             ContentValues row = new ContentValues();
             row.put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE);
             row.put(ContactsContract.CommonDataKinds.Website.URL, website);
+            rows.add(row);
+        }
+        // Social links are websites to the phone's contacts.
+        JSArray links = call.getArray("links");
+        for (int i = 0; links != null && i < links.length() && i < 12; i++) {
+            JSONObject link = links.optJSONObject(i);
+            String url = link == null ? "" : link.optString("url");
+            if (url.isEmpty()) continue;
+            ContentValues row = new ContentValues();
+            row.put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE);
+            row.put(ContactsContract.CommonDataKinds.Website.URL, url);
             rows.add(row);
         }
         String photo = call.getString("photo", "");

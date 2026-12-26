@@ -50,7 +50,7 @@ test('details are read off the lines of a card', () => {
     { text: 'LUMEN PRINT STUDIO', height: 30 }, { text: 'MARIA GONZALEZ', height: 44 }, { text: 'Creative Director', height: 24 },
     { text: 'T: +1 (555) 010-4477  F: +1 (555) 010-9999', height: 18 }, { text: 'maria @ lumenprint.com', height: 18 }, { text: 'www.lumenprint.com', height: 18 }, { text: '12 Harbor Street, Suite 4', height: 18 },
   ]);
-  assert.deepEqual(got, { name: 'Maria Gonzalez', title: 'Creative Director', company: 'LUMEN PRINT STUDIO', phone: '+1 (555) 010-4477', email: 'maria@lumenprint.com', website: 'www.lumenprint.com', location: '12 Harbor Street, Suite 4' });
+  assert.deepEqual(got, { name: 'Maria Gonzalez', title: 'Creative Director', company: 'LUMEN PRINT STUDIO', phone: '+1 (555) 010-4477', email: 'maria@lumenprint.com', website: 'www.lumenprint.com', location: '12 Harbor Street, Suite 4', social: [], handles: [] });
   assert.equal(readCard([{ text: 'Fax: 555 010 9999', height: 10 }]).phone, '');
   assert.equal(readCard([]).name, '');
   assert.equal(readCard([{ text: 'maria@ilumenprint.com', height: 9 }, { text: 'www.lumenprint.com', height: 9 }]).email, 'maria@lumenprint.com');

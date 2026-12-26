@@ -2,6 +2,28 @@
 
 What changed in each version of RT TapDex.
 
+## [0.11.0] - 2026-12-26
+
+### In short
+- Wallet cards can hold social media links. Scanning a paper card finds them.
+- Scanned web addresses are read more reliably, and a QR code printed on the card is used to get the details right.
+
+### Added
+- Social links on wallet cards: add, change, remove and open them. Type your name on the site or paste an address, and see what will be saved.
+- More sites to pick from: Threads, Bluesky, Pinterest, Snapchat, WhatsApp, Telegram, Discord, Twitch and Patreon.
+- A scan puts social addresses and labelled names (such as "IG: name") in the list of links. A name with no site ("@name") is asked about.
+- A QR code on a scanned card is read, and what it holds is used over the printed text.
+- Social links are saved to contacts and contact files, and search finds them.
+
+### Fixed
+- A web address with a space, a comma for a dot or a broken "https://" is put right, instead of landing in the Company field.
+- More web address endings are recognised, and the part after the site keeps its capital letters.
+- A wallet card says when a web address will not be saved.
+
+### Changed
+- Preferences and Help open at the size the other Recon Towers apps use.
+- Shared theme v0.14.1 and shared parts v0.11.2.
+
 ## [0.10.0] - 2026-12-24
 
 ### In short
