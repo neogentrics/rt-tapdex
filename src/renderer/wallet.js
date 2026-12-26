@@ -3,6 +3,7 @@ import { findCorners, warp, outputSize } from '../shared/warp.js';
 import { readCard, withCode } from '../shared/readcard.js';
 import { SITES } from '../shared/social.js';
 import { linkEditor } from './links.js';
+import { readCardPicture } from './scan.js';
 import { matches, fromCard } from '../shared/contact.js';
 import jsQR from 'jsqr';
 import { readText, isOpenable } from '../shared/incoming.js';
@@ -289,6 +290,8 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     return left.length ? `On the card: ${left.join(', ')}` : '';
   }
 
+  const readLines = (picture) => api(window.tapdex.read.lines(picture));
+
   async function adjust(photo) {
     const front = await straighten(photo, 'The front of the card');
     if (!front) return;
@@ -299,7 +302,7 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     dialog.replaceChildren(el('h2', { text: 'Reading the card…' }), el('p', { class: 'hint', text: 'This happens on your device.' })); dialog.showModal();
     let lines = [];
     try {
-      for (const c of [front, backSide]) if (c) lines = lines.concat(await api(window.tapdex.read.lines(jpeg(c, 0.92))));
+      for (const c of [front, backSide]) if (c) lines = lines.concat(await readCardPicture(c, readLines));
     } catch (e) { fail(e); } finally { close(); }
     const code = codeIn(front) || (backSide ? codeIn(backSide) : '') || codeIn(photo);
     const { person, notes } = withCode(readCard(lines), code);
@@ -355,7 +358,7 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     if (!flat) return null;
     dialog.replaceChildren(el('h2', { text: 'Reading the card\u2026' }), el('p', { class: 'hint', text: 'This happens on your device.' })); dialog.showModal();
     let person = {};
-    try { person = withCode(readCard(await api(window.tapdex.read.lines(jpeg(flat, 0.92)))), codeIn(flat) || codeIn(photo)).person; } catch (e) { fail(e); } finally { close(); }
+    try { person = withCode(readCard(await readCardPicture(flat, readLines)), codeIn(flat) || codeIn(photo)).person; } catch (e) { fail(e); } finally { close(); }
     await askHandles(person);
     const how = await ask('How should your new card look?', 'Use the photo as the front of the card, or start from one of the app\u2019s designs with the details filled in. Either way you can change everything afterwards.', [['Keep my design', 'photo'], ['Use an app design', 'template'], ['Cancel', null]]);
     return how ? { flat, person, how } : null;

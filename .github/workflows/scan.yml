@@ -1,0 +1,42 @@
+name: Card reading
+# How well made-up cards are read in the lettering each system has, the old way and the new. A measurement, not a pass or fail.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/scan-**']
+    paths: ['src/shared/clean.js', 'src/shared/readcard.js', 'src/renderer/scan.js', 'src/main/reader.js', 'test/scan/**', '.github/workflows/scan.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: Card reading (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:renderer
+      - name: Measure (Linux)
+        if: runner.os == 'Linux'
+        run: SCAN_MISSES=1 xvfb-run -a node test/scan/measure.cjs
+      - name: Measure
+        if: runner.os != 'Linux'
+        shell: bash
+        run: SCAN_MISSES=1 node test/scan/measure.cjs

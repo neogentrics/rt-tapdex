@@ -9,5 +9,5 @@ export async function readLines(picture) {
   let w;
   try { w = await worker; } catch { worker = null; throw new Error('The text reader could not start. Type the details in instead.'); }
   const { data } = await w.recognize(picture, {}, { blocks: true });
-  return (data.blocks ?? []).flatMap((b) => b.paragraphs).flatMap((p) => p.lines).map((l) => ({ text: l.text.trim(), height: l.bbox.y1 - l.bbox.y0 })).filter((l) => l.text);
+  return (data.blocks ?? []).flatMap((b) => b.paragraphs).flatMap((p) => p.lines).map((l) => ({ text: l.text.trim(), height: l.bbox.y1 - l.bbox.y0, confidence: l.confidence, x0: l.bbox.x0, y0: l.bbox.y0, x1: l.bbox.x1, y1: l.bbox.y1 })).filter((l) => l.text);
 }
