@@ -96,3 +96,14 @@ test('links are kept through contact files and found by search', () => {
   assert.ok(matches(entry, 'threads'));
   assert.ok(matches(fromCard({ person: { name: 'x', social } }, 'file'), 'anareyes.com/links'));
 });
+
+test('a reading that says how sure it was also says which line each detail came off', () => {
+  const got = readCard([{ text: 'Ana Reyes', height: 40, confidence: 60 }, { text: 'www.anareyes.com', height: 20, confidence: 95 }, { text: 'Designer', height: 20, confidence: 90 }]);
+  assert.deepEqual(got.from, { website: 1, name: 0, title: 2 });
+  assert.equal(read('Ana Reyes').from, undefined);
+});
+
+test('a broken web address is never taken for the name', () => {
+  assert.equal(readCard([{ text: 'www.lumen PI', height: 80 }, { text: 'Ana Reyes', height: 40 }]).name, 'Ana Reyes');
+  assert.equal(read('J.R. Reyes').name, 'J.R. Reyes');
+});

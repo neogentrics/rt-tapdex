@@ -172,3 +172,5 @@ dialog.help[open] { display: flex; flex-direction: column; }
 .company-list p { margin: 2px 0 6px; }
 .company-list ~ .row { margin-top: 12px; }
 dialog.scan select { margin: 10px 0 14px; }
+.doubt { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text); }
+.doubt img { max-width: 100%; height: 34px; object-fit: contain; object-position: left; background: #fff; border: 2px solid var(--accent); border-radius: 6px; align-self: flex-start; }

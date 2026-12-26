@@ -16,7 +16,7 @@ const LABEL = /^\s*(?:t|p|m|c|o|f|e|w|tel|phone|mobile|cell|office|direct|fax|em
 const PERSONAL_MAIL = /^(gmail|yahoo|outlook|hotmail|icloud|aol|proton|protonmail|live)$/;
 
 const tidy = (s) => String(s ?? '').replace(/[|•·]+/g, ' ').replace(/\s+/g, ' ').trim();
-const looksLikeName = (s) => /^[\p{L}][\p{L}'.\- ]{2,40}$/u.test(s) && s.split(' ').length >= 2 && s.split(' ').length <= 4;
+const looksLikeName = (s) => /^[\p{L}][\p{L}'.\- ]{2,40}$/u.test(s) && !/^www\b|\p{L}\.\p{L}{2}/iu.test(s) && s.split(' ').length >= 2 && s.split(' ').length <= 4;
 const titleCase = (s) => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : s);
 
 /** One letter added, dropped or swapped: the usual way a scan misreads a word. */
@@ -58,19 +58,20 @@ const SITE_WORD = new RegExp(`(?<![\\p{L}\\p{N}])(${NAMES.split('|').filter((n) 
 function readCard(lines) {
   const out = { name: '', title: '', company: '', phone: '', email: '', website: '', location: '', social: [], handles: [] };
   const rest = [];
+  const from = {};                                          // which line each detail came off
   let mended = false;
   const link = (kind, url) => { if (url && !out.social.some((s) => s.url.toLowerCase() === url.toLowerCase()) && out.social.length < 12) out.social.push({ kind, url }); };
-  for (const raw of (lines ?? []).slice(0, 60)) {
+  for (const [n, raw] of (lines ?? []).slice(0, 60).entries()) {
     let text = mend(raw?.text).trim();
     if (!text) continue;
     const changed = text !== String(raw?.text ?? '').trim();
     const mail = text.match(EMAIL);
-    if (mail) { if (!out.email) out.email = mail[0].replace(/\s/g, '').toLowerCase(); text = text.replace(mail[0], ' '); }
+    if (mail) { if (!out.email) from.email = n; if (!out.email) out.email = mail[0].replace(/\s/g, '').toLowerCase(); text = text.replace(mail[0], ' '); }
     // Addresses: a social one goes to the links; the first of the others is the website.
-    for (let n = 0; n < 4; n += 1) {
+    for (let k = 0; k < 4; k += 1) {
       const web = text.match(URL_); if (!web) break;
       const found = address(web[0]); const kind = kindOfUrl(found);
-      if (kind !== 'Other') link(kind, socialUrl(kind, found)); else if (!out.website) { out.website = found; mended = changed; }
+      if (kind !== 'Other') link(kind, socialUrl(kind, found)); else if (!out.website) { out.website = found; mended = changed; from.website = n; }
       text = text.replace(web[0], ' ');
     }
     text = text.replace(/(?<![\p{L}\p{N}./])in\/([A-Za-z0-9_-]{2,60})(?![\p{L}\p{N}])/iu, (m, h) => { link('LinkedIn', socialUrl('LinkedIn', h)); return ' '; });
@@ -88,23 +89,23 @@ function readCard(lines) {
     if (bare && named) text = tidy(text.replace(SITE_WORD, ' ').replace(/^(on|at)\b|\b(on|at)$/i, ''));
     const fax = /\bfax\b|^\s*f\s*[:.|]/i.test(text);
     const phone = text.match(PHONE);
-    if (phone && phone[0].replace(/\D/g, '').length >= 7 && phone[0].replace(/\D/g, '').length <= 15) { if (!out.phone && !fax) out.phone = tidy(phone[0]); text = tidy(text.replace(phone[0], ' ')); }
+    if (phone && phone[0].replace(/\D/g, '').length >= 7 && phone[0].replace(/\D/g, '').length <= 15) { if (!out.phone && !fax) { out.phone = tidy(phone[0]); from.phone = n; } text = tidy(text.replace(phone[0], ' ')); }
     text = tidy(text.replace(LABEL, ''));
     if (text.replace(/[^\p{L}]/gu, '').length < 2 || /^(fax|tel|phone|email|mobile|web)\b.{0,3}$/i.test(text) || FOLLOW.test(text)) continue;
-    rest.push({ text, height: Number(raw.height) || 0 });
+    rest.push({ text, height: Number(raw.height) || 0, n });
   }
-  const take = (pick) => { const i = rest.findIndex(pick); return i < 0 ? '' : rest.splice(i, 1)[0].text; };
+  const take = (field, pick) => { const i = rest.findIndex(pick); if (i < 0) return ''; const [line] = rest.splice(i, 1); from[field] = line.n; return line.text; };
   // The name: of the lines that look like one, the biggest; a line with a job word or a company word is not it.
   const names = rest.filter((l) => looksLikeName(l.text) && !TITLE.test(l.text) && !COMPANY.test(l.text) && !ADDRESS.test(l.text));
-  if (names.length) { const best = names.reduce((a, b) => (b.height > a.height * 1.05 ? b : a)); rest.splice(rest.indexOf(best), 1); out.name = titleCase(best.text); }
-  out.title = take((l) => TITLE.test(l.text) && !COMPANY.test(l.text));
-  out.location = take((l) => ADDRESS.test(l.text) || /,\s*[A-Z]{2}\b/.test(l.text));
-  out.company = take((l) => COMPANY.test(l.text));
+  if (names.length) { const best = names.reduce((a, b) => (b.height > a.height * 1.05 ? b : a)); rest.splice(rest.indexOf(best), 1); out.name = titleCase(best.text); from.name = best.n; }
+  out.title = take('title', (l) => TITLE.test(l.text) && !COMPANY.test(l.text));
+  out.location = take('location', (l) => ADDRESS.test(l.text) || /,\s*[A-Z]{2}\b/.test(l.text));
+  out.company = take('company', (l) => COMPANY.test(l.text));
   if (!out.company && out.email) {                                   // a line that matches the email's domain
     const domain = out.email.split('@')[1]?.split('.')[0] ?? '';
-    if (domain && !PERSONAL_MAIL.test(domain)) out.company = take((l) => l.text.toLowerCase().replace(/[^a-z0-9]/g, '').includes(domain.replace(/[^a-z0-9]/g, '')));
+    if (domain && !PERSONAL_MAIL.test(domain)) out.company = take('company', (l) => l.text.toLowerCase().replace(/[^a-z0-9]/g, '').includes(domain.replace(/[^a-z0-9]/g, '')));
   }
-  if (!out.company) out.company = take((l) => l.height > 0 && !TITLE.test(l.text));
+  if (!out.company) out.company = take('company', (l) => l.height > 0 && !TITLE.test(l.text));
   // The email and the web address usually share a domain. If they differ by one letter, one was misread: the web address is taken
   // as the better reading, unless it was one that had to be mended.
   if (out.email && out.website) {
@@ -113,6 +114,8 @@ function readCard(lines) {
       if (mended && !PERSONAL_MAIL.test(host.split('.')[0])) out.website = out.website.replace(site, host); else out.email = `${user}@${site}`;
     }
   }
+  // Only a reading that says how sure it was can be doubted, so only then is it said where each detail came from.
+  if ((lines ?? []).some((l) => l?.confidence !== undefined)) out.from = from;
   return out;
 }
 

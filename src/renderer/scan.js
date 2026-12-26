@@ -15,7 +15,7 @@ export function cleaned(card, long = 2000) {
 }
 
 /** One line cut out of the card, 60 pixels tall, with white round it. */
-function strip(card, line) {
+export function strip(card, line) {
   const pad = (line.y1 - line.y0) * 0.15;
   const x = Math.max(0, line.x0 - pad) * card.width, y = Math.max(0, line.y0 - pad) * card.height;
   const w = Math.min(card.width - x, (line.x1 - line.x0 + 2 * pad) * card.width), h = Math.min(card.height - y, (line.y1 - line.y0 + 2 * pad) * card.height);

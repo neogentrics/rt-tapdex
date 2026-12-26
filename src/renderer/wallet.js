@@ -3,7 +3,7 @@ import { findCorners, warp, outputSize } from '../shared/warp.js';
 import { readCard, withCode } from '../shared/readcard.js';
 import { SITES } from '../shared/social.js';
 import { linkEditor } from './links.js';
-import { readCardPicture } from './scan.js';
+import { readCardPicture, strip } from './scan.js';
 import { matches, fromCard } from '../shared/contact.js';
 import jsQR from 'jsqr';
 import { readText, isOpenable } from '../shared/incoming.js';
@@ -40,7 +40,7 @@ function designCanvas(entry, side = 'front', scale = 1) {
 }
 
 export function createWallet(host, { toast, fail, forms, settings = () => ({}), onChange = () => {} }) {
-  const view = { list: [], query: '', group: '', tag: '', open: null, timer: 0, edits: 0, saved: 0 };
+  const view = { doubts: {}, list: [], query: '', group: '', tag: '', open: null, timer: 0, edits: 0, saved: 0 };
   const dialog = el('dialog', { class: 'scan shortcuts', 'aria-label': 'Add a card' });
   document.body.append(dialog);
   const close = () => { stopCamera(); dialog.close(); dialog.replaceChildren(); };
@@ -88,9 +88,10 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
   const later = () => { view.edits += 1; clearTimeout(view.timer); view.timer = setTimeout(() => save().catch(fail), 500); onChange(); };
   async function back() { if (view.timer) await save().catch(fail); view.open = null; detail.hidden = true; detail.replaceChildren(); home.hidden = false; await refresh(); }
   async function open(id) { show(await api(window.tapdex.wallet.get(id))); }
-  async function openNew(entry, images = {}) {
+  async function openNew(entry, images = {}, doubts = {}) {
     const blank = { person: {}, notes: '', tags: [], groups: [], design: null, thumb: '', ...entry };
     const saved = await api(window.tapdex.wallet.save(blank, images));
+    view.doubts[saved.id] = doubts;
     await open(saved.id);
   }
 
@@ -108,10 +109,13 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     const fields = el('div', { class: 'fields' }, ...FIELDS.map((key) => {
       const warn = el('span', { class: 'bad', 'aria-live': 'polite' });
       const check = () => { warn.textContent = LINK_FIELDS.includes(key) && input.value && !cleanUrl(input.value) ? 'Not saved: use a secure web address (https).' : ''; };
-      const input = el('input', { type: 'text', id: `w-${key}`, maxlength: '200', autocomplete: 'off', oninput: () => { entry.person = { ...entry.person, [key]: input.value }; check(); later(); } });
+      // A detail the reader was not sure of is marked, with its line of the card beside it, until it is touched.
+      const crop = view.doubts[entry.id]?.[key];
+      const doubt = crop ? el('span', { class: 'doubt' }, el('span', { text: 'Hard to read. Check it against the card:' }), el('img', { src: crop, alt: `The ${FIELD_LABELS[key].toLowerCase()} as printed on the card` })) : null;
+      const input = el('input', { type: 'text', id: `w-${key}`, maxlength: '200', autocomplete: 'off', oninput: () => { entry.person = { ...entry.person, [key]: input.value }; doubt?.remove(); delete view.doubts[entry.id]?.[key]; check(); later(); } });
       input.value = entry.person?.[key] ?? '';
       check();
-      return el('label', { class: 'field' }, el('span', { text: FIELD_LABELS[key] }), input, warn);
+      return el('label', { class: 'field' }, el('span', { text: FIELD_LABELS[key] }), input, warn, doubt);
     }));
     const list = (label, key) => {
       const input = el('input', { type: 'text', id: `w-${key}`, maxlength: '400', autocomplete: 'off', oninput: () => { entry[key] = input.value.split(',').map((s) => s.trim()).filter(Boolean); later(); } });
@@ -302,12 +306,19 @@ export function createWallet(host, { toast, fail, forms, settings = () => ({}), 
     dialog.replaceChildren(el('h2', { text: 'Reading the card…' }), el('p', { class: 'hint', text: 'This happens on your device.' })); dialog.showModal();
     let lines = [];
     try {
-      for (const c of [front, backSide]) if (c) lines = lines.concat(await readCardPicture(c, readLines));
+      for (const c of [front, backSide]) if (c) lines = lines.concat((await readCardPicture(c, readLines)).map((l) => ({ ...l, side: c })));
     } catch (e) { fail(e); } finally { close(); }
     const code = codeIn(front) || (backSide ? codeIn(backSide) : '') || codeIn(photo);
-    const { person, notes } = withCode(readCard(lines), code);
+    const read = readCard(lines);
+    const { from = {}, ...details } = read;
+    const { person, notes } = withCode(details, code);
+    const doubts = {};
+    for (const [key, n] of Object.entries(from)) {
+      const line = lines[n];
+      if (line.confidence < 80 && person[key] && person[key] === details[key]) doubts[key] = strip(line.side, line).toDataURL('image/jpeg', 0.85);   // not one the QR code gave
+    }
     const left = await askHandles(person);
-    await openNew({ person, notes: [notes, left].filter(Boolean).join('\n'), source: 'scan', thumb: thumbOf(front) }, { front: jpeg(front), back: backSide ? jpeg(backSide) : '' });
+    await openNew({ person, notes: [notes, left].filter(Boolean).join('\n'), source: 'scan', thumb: thumbOf(front) }, { front: jpeg(front), back: backSide ? jpeg(backSide) : '' }, doubts);
     toast('Check what was read and fix anything that is wrong.');
   }
 
