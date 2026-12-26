@@ -35,7 +35,7 @@ function inkOnPaper(rgba, w, h) {
   while (low < -30 && seen + count[low + 255] < w * h * 0.01) { seen += count[low + 255]; low += 1; }
   const out = new Uint8ClampedArray(w * h * 4);
   for (let i = 0; i < w * h; i += 1) {
-    const d = flat[i] > -8 ? 0 : flat[i];                                  // faint grain of the paper is paper
+    const d = flat[i] > -24 ? 0 : flat[i];                                 // faint grain and texture of the paper is paper
     const v = 255 + (d / -Math.min(low, -30)) * 255;
     out[i * 4] = v; out[i * 4 + 1] = v; out[i * 4 + 2] = v; out[i * 4 + 3] = 255;
   }
