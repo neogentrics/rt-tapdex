@@ -24,9 +24,10 @@ function inkOnPaper(rgba, w, h) {
   const grey = new Float32Array(w * h);
   for (let i = 0; i < w * h; i += 1) grey[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
   const paper = blur(grey, w, h, Math.max(8, Math.round(Math.min(w, h) / 12)));
-  // Writing is the smaller part: where most points are lighter than their surroundings by less than they are darker, it is light writing.
+  // Writing stands out from its surroundings far more than the paper beside it does: whichever side holds the big differences is
+  // the writing, so light writing on a dark card is told from dark on light.
   let lighter = 0, darker = 0;
-  for (let i = 0; i < w * h; i += 1) { const d = grey[i] - paper[i]; if (d > 30) lighter += 1; else if (d < -30) darker += 1; }
+  for (let i = 0; i < w * h; i += 1) { const d = grey[i] - paper[i]; if (d > 30) lighter += d * d; else if (d < -30) darker += d * d; }
   const turn = lighter > darker ? -1 : 1;
   const flat = new Float32Array(w * h);
   const count = new Uint32Array(511);
