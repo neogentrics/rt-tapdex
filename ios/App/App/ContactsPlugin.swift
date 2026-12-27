@@ -21,6 +21,10 @@ public class ContactsPlugin: CAPPlugin, CAPBridgedPlugin, CNContactViewControlle
         if !text("phone").isEmpty { contact.phoneNumbers = [CNLabeledValue(label: CNLabelWork, value: CNPhoneNumber(stringValue: text("phone")))] }
         if !text("email").isEmpty { contact.emailAddresses = [CNLabeledValue(label: CNLabelWork, value: text("email") as NSString)] }
         if !text("website").isEmpty { contact.urlAddresses = [CNLabeledValue(label: CNLabelWork, value: text("website") as NSString)] }
+        for link in (call.getArray("links") ?? []).prefix(12) {
+            guard let entry = link as? JSObject, let url = entry["url"] as? String, !url.isEmpty else { continue }
+            contact.urlAddresses.append(CNLabeledValue(label: entry["label"] as? String ?? CNLabelWork, value: url as NSString))
+        }
         if !text("location").isEmpty {
             let address = CNMutablePostalAddress()
             address.street = text("location")

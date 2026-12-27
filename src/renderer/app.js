@@ -1,6 +1,7 @@
 import { createStage } from './stage.js';
 import { createDesigner } from './designer.js';
 import { createWallet } from './wallet.js';
+import { linkEditor } from './links.js';
 import { setUpTap } from './tap.js';
 import { setUpSync } from './syncui.js';
 import { setUpHelp } from './help.js';
@@ -10,7 +11,7 @@ import { guardForms } from '../main/core/close-guard/forms.js';
 import { loadPicture, toDataUrl } from './picture.js';
 import { qrSvg } from '../shared/qr.js';
 import { essentialsLink, fullLink, linkSize } from '../shared/link.js';
-import { newCard, cleanUrl, LINK_FIELDS, FIELDS, FIELD_LABELS, SOCIAL_KINDS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
+import { newCard, cleanUrl, LINK_FIELDS, FIELDS, FIELD_LABELS, TEMPLATES, FACE_W, FACE_H } from '../shared/card.js';
 import { drawFace, loadPictures } from '../shared/draw.js';
 import { applyChoice, cleanChoice, followSystem, replacedTheme } from '../theme/picker.js';
 import { mountThemeButton } from '../theme/theme-button.js';
@@ -133,17 +134,9 @@ function fillDetails() {
   drawSocial(); $('btn-main').disabled = state.list.find((i) => i.id === c.id)?.main ?? false;
 }
 function drawSocial() {
-  const c = state.card; const host = $('social'); host.replaceChildren();
-  (c.person.social ?? []).forEach((s, i) => {
-    const kind = el('select', { 'aria-label': 'Which site' }); for (const k of SOCIAL_KINDS) { const o = el('option', { value: k, text: k }); if (k === s.kind) o.selected = true; kind.append(o); }
-    const url = el('input', { type: 'text', 'aria-label': 'Address', maxlength: '500' }); url.value = s.url;
-    const rm = el('button', { type: 'button', text: 'Remove', 'aria-label': `Remove link ${i + 1}` });
-    kind.addEventListener('change', () => { s.kind = kind.value; onCardChanged(c); }); url.addEventListener('input', () => { s.url = url.value; onCardChanged(c); });
-    rm.addEventListener('click', () => { c.person.social.splice(i, 1); drawSocial(); onCardChanged(c); });
-    host.append(el('div', { class: 'social-row' }, kind, url, rm));
-  });
+  const c = state.card;
+  linkEditor($('social'), { links: () => c.person.social, onChange: () => onCardChanged(c), toast, addId: 'social-add' });
 }
-$('social-add').addEventListener('click', () => { const c = state.card; if (c.person.social.length >= 12) return toast('That is the most links a card holds.'); c.person.social.push({ kind: 'LinkedIn', url: '' }); drawSocial(); });
 $('btn-copy-card').addEventListener('click', async () => {
   try {
     await flushSave();

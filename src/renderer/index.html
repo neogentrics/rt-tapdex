@@ -50,7 +50,7 @@
           <div class="form screen">
             <label class="field wide"><span>Card name (only you see this)</span><input id="f-label" type="text" maxlength="60" autocomplete="off" /></label>
             <div id="fields" class="fields"></div>
-            <fieldset class="group"><legend>Social links</legend><div id="social"></div><button type="button" id="social-add">Add a link</button></fieldset>
+            <fieldset class="group"><legend>Social links</legend><div id="social"></div></fieldset>
             <div class="row"><button type="button" id="btn-main">Make this my main card</button><button type="button" id="btn-copy-card">Make a copy</button><button type="button" id="btn-delete">Delete this card</button></div>
           </div>
         </section>
@@ -81,7 +81,7 @@
     </div>
 
     <div id="toast" role="status" aria-live="polite"></div>
-    <dialog id="prefs" class="shortcuts" aria-labelledby="prefs-title">
+    <dialog id="prefs" class="shortcuts rt-window" aria-labelledby="prefs-title">
       <h2 id="prefs-title">Preferences</h2>
       <fieldset class="group"><legend>Motion</legend>
         <label class="field"><span>The floating card</span><select id="p-motion"><option value="full">Full 3D</option><option value="simple">Simple flip (for slow computers)</option></select></label></fieldset>

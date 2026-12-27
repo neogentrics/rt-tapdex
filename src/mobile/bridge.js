@@ -150,7 +150,7 @@ function createBridge(phone, { version, changelog = '', checkUpdates = true } = 
       toContacts: outside(async (id) => {
         const e = await wallet.get(id);
         const p = e.person;
-        await phone.addContact({ name: p.name, company: p.company, title: p.title, phone: p.phone, email: p.email, website: p.website, location: p.location, note: e.notes, photo: e.photo.split(',')[1] || '' });
+        await phone.addContact({ name: p.name, company: p.company, title: p.title, phone: p.phone, email: p.email, website: p.website, links: p.social.map((s) => ({ label: s.kind, url: s.url })), location: p.location, note: e.notes, photo: e.photo.split(',')[1] || '' });
         return {};
       }),
       contactFile: outside(async (id) => { const e = await wallet.get(id); return share(() => phone.shareFile(vcardFileName(e.person), { text: toVCard(e.person, { note: e.notes, photo: e.photo }) }, 'Send contact file')); }),

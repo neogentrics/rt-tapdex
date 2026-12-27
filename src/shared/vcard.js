@@ -1,6 +1,7 @@
 'use strict';
 // A contact file (vCard 3.0) from a person. Every phone and address book reads this one. Values are escaped, lines are folded at 75 bytes, and
 // lines end in CRLF as the format says.
+const { SITES, kindOfUrl, socialUrl } = require('./social');
 const esc = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
 
 function fold(line) {
@@ -32,7 +33,8 @@ function toVCard(person, { cardUrl = '', note = '', photo = '' } = {}) {
   if (p.portfolio) lines.push(`URL;TYPE=portfolio:${esc(p.portfolio)}`);
   if (p.video) lines.push(`URL;TYPE=video:${esc(p.video)}`);
   if (p.location) lines.push(`ADR;TYPE=WORK:;;${esc(p.location)};;;;`);
-  for (const s of p.social ?? []) lines.push(`X-SOCIALPROFILE;TYPE=${esc(String(s.kind).toLowerCase())}:${esc(s.url)}`);
+  // Written both ways: iPhones read the first, most other address books only the second.
+  for (const s of p.social ?? []) lines.push(`X-SOCIALPROFILE;TYPE=${esc(String(s.kind).toLowerCase())}:${esc(s.url)}`, `URL;TYPE=social:${esc(s.url)}`);
   if (cardUrl) lines.push(`URL;TYPE=card:${esc(cardUrl)}`);
   if (note) lines.push(`NOTE:${esc(note)}`);
   const picture = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/]+=*)$/.exec(photo);
@@ -48,7 +50,7 @@ const vcardFileName = (person) => `${String(person?.name || 'contact').replace(/
 const unesc = (v) => v.replace(/\\([\\;,nN])/g, (_, c) => (c === 'n' || c === 'N' ? '\n' : c));
 const parts = (v) => v.split(/(?<!\\);/).map((x) => unesc(x).trim());
 const quoted = (v) => { const bytes = []; for (let i = 0; i < v.length; i += 1) { if (v[i] === '=' && /^[0-9A-F]{2}$/i.test(v.slice(i + 1, i + 3))) { bytes.push(parseInt(v.slice(i + 1, i + 3), 16)); i += 2; } else bytes.push(...new TextEncoder().encode(v[i])); } return new TextDecoder().decode(new Uint8Array(bytes)); };
-const KINDS = { linkedin: 'LinkedIn', instagram: 'Instagram', facebook: 'Facebook', x: 'X', twitter: 'X', youtube: 'YouTube', tiktok: 'TikTok', github: 'GitHub' };
+const KINDS = { ...Object.fromEntries(SITES.map((s) => [s.kind.toLowerCase(), s.kind])), twitter: 'X' };
 
 /** The first contact in a vCard (2.1, 3.0 or 4.0) or a MECARD code: { person, notes }. */
 function fromVCard(text) {
@@ -71,12 +73,13 @@ function fromVCard(text) {
     else if (name === 'TITLE') person.title = unesc(v).trim();
     else if (name === 'TEL') { const isCell = kinds.includes('cell'); if (!person.phone || (isCell && !cell)) { person.phone = unesc(v).replace(/^tel:/i, '').trim(); cell = isCell; } }
     else if (name === 'EMAIL') person.email ||= unesc(v).trim();
-    else if (name === 'URL') { const url = unesc(v).trim(); if (/type=portfolio/.test(kinds)) person.portfolio = url; else if (/type=video/.test(kinds)) person.video = url; else if (!/type=card/.test(kinds)) person.website ||= url; }
+    else if (name === 'URL') { const url = unesc(v).trim(); if (/type=portfolio/.test(kinds)) person.portfolio = url; else if (/type=video/.test(kinds)) person.video = url; else if (!/type=card/.test(kinds)) { const site = kindOfUrl(url); if (site !== 'Other' || /type=social/.test(kinds)) person.social.push({ kind: site, url }); else person.website ||= url; } }
     else if (name === 'ADR') person.location ||= parts(v).filter(Boolean).join(', ');
     else if (name === 'NOTE') notes.push(unesc(v));
-    else if (name === 'X-SOCIALPROFILE') { const kind = KINDS[/type=([a-z]+)/.exec(kinds)?.[1]] ?? 'Other'; person.social.push({ kind, url: unesc(v).trim() }); }
+    else if (name === 'X-SOCIALPROFILE') { const kind = KINDS[/type=([a-z]+)/.exec(kinds)?.[1]] ?? 'Other'; person.social.push({ kind, url: socialUrl(kind, unesc(v).trim()) || unesc(v).trim() }); }
   }
   person.name ||= person.fromN; delete person.fromN;
+  person.social = person.social.filter((s, i, all) => all.findIndex((o) => o.url.toLowerCase() === s.url.toLowerCase()) === i);
   return checked(person, notes.join('\n'));
 }
 function fromMeCard(body) {
@@ -88,7 +91,7 @@ function fromMeCard(body) {
     else if (name === 'ORG') person.company = v;
     else if (name === 'TEL') person.phone ||= v;
     else if (name === 'EMAIL') person.email ||= v;
-    else if (name === 'URL') person.website ||= v;
+    else if (name === 'URL') { const site = kindOfUrl(v); if (site !== 'Other') person.social.push({ kind: site, url: v }); else person.website ||= v; }
     else if (name === 'ADR') person.location ||= v.split(',').filter(Boolean).join(', ');
     else if (name === 'NOTE') notes = v;
   }
