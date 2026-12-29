@@ -17,7 +17,7 @@ A wallet card has a list of links. Press **Add a link**, pick the site, and type
 
 ## Scanning a paper card
 
-Check what was read before you rely on it: script and unusual lettering are read least well. If the card has a QR code, what the code holds is used. A name such as @name does not say which site it is on, so TapDex asks.
+Check what was read before you rely on it: script and unusual lettering are still the hardest. A detail marked **Hard to read** shows its line of the card beside it, so you can compare. If the card has a QR code, what the code holds is used. A name such as @name does not say which site it is on, so TapDex asks.
 
 ## Look up a company
 

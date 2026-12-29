@@ -2,6 +2,19 @@
 
 What changed in each version of RT TapDex.
 
+## [0.11.1] - 2026-12-28
+
+### In short
+- Scanned cards are read much better in unusual lettering, including script, and on dark or unevenly lit cards.
+- A detail that was hard to read is marked, with its line of the card shown beside it.
+
+### Added
+- A "Hard to read" mark under a name, job title, company, phone, email or website the reader was not sure of. It goes away when you type in the box.
+
+### Fixed
+- Script and unusual fonts, light writing on a dark card, and grainy or shadowed photos are read more accurately. A scan takes a little longer.
+- A broken web address is no longer taken for the name.
+
 ## [0.11.0] - 2026-12-26
 
 ### In short
